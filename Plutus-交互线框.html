@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Plutus · iPhone 与 Mac 交互线框</title>
+  <style>
+    :root { --bg:#f5f6f2; --surface:#fff; --ink:#1c2922; --muted:#66736b; --line:#e0e6de; --accent:#236a50; --soft:#e9f2ec; --debt:#99554d; --sand:#f4eee5; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#e7ebe5; color:var(--ink); font:15px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+    button,input { font:inherit; }
+    button { cursor:pointer; }
+    .topbar { padding:18px 28px; background:var(--surface); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+    .brand { font-size:21px; font-weight:700; letter-spacing:-.04em; }
+    .subtitle { color:var(--muted); font-size:13px; margin-top:2px; }
+    .scenes { display:flex; flex-wrap:wrap; gap:7px; margin-left:auto; }
+    .scene-btn { padding:7px 12px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:9px; }
+    .scene-btn[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+    .stage { padding:30px; display:flex; align-items:flex-start; justify-content:center; gap:32px; flex-wrap:wrap; }
+    .column-label { color:#52615a; font-size:13px; font-weight:600; margin:0 0 10px 4px; }
+    .phone { width:370px; height:790px; overflow:hidden; position:relative; flex:none; background:var(--bg); border:8px solid #202521; border-radius:40px; box-shadow:0 25px 60px #24332929; }
+    .statusbar { height:35px; padding:9px 23px 0; display:flex; justify-content:space-between; font-size:12px; font-weight:600; }
+    .phone-content { height:670px; overflow:auto; padding:5px 20px 18px; scrollbar-width:thin; }
+    .phone-nav { height:68px; position:absolute; bottom:8px; left:0; right:0; background:#fff; border-top:1px solid var(--line); display:flex; justify-content:space-around; align-items:center; }
+    .phone-nav button { border:0; background:none; color:var(--muted); font-size:12px; padding:8px 6px; }
+    .phone-nav button.active { color:var(--accent); font-weight:700; }
+    .desktop { width:1060px; height:720px; overflow:hidden; display:flex; background:var(--bg); border:1px solid #cbd3ca; border-radius:15px; box-shadow:0 25px 60px #24332921; }
+    .sidebar { width:210px; background:#edf0eb; padding:21px 12px; border-right:1px solid var(--line); flex:none; }
+    .sidebar-title { padding:0 13px 22px; font-size:20px; font-weight:700; letter-spacing:-.04em; }
+    .sidebar-small { padding:15px 13px 5px; font-size:11px; color:var(--muted); }
+    .sidebar button { width:100%; text-align:left; border:0; background:transparent; border-radius:8px; padding:9px 13px; color:var(--ink); }
+    .sidebar button.active { background:#fff; color:var(--accent); font-weight:650; }
+    .desktop-main { flex:1; overflow:auto; padding:28px 34px; }
+    .screen { display:none; }
+    body[data-screen="overview"] .screen[data-screen="overview"], body[data-screen="accounts"] .screen[data-screen="accounts"], body[data-screen="analysis"] .screen[data-screen="analysis"], body[data-screen="history"] .screen[data-screen="history"], body[data-screen="update"] .screen[data-screen="update"], body[data-screen="stale"] .screen[data-screen="stale"] { display:block; }
+    .page-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:8px 0 24px; }
+    .page-head h1 { margin:0; font-size:24px; font-weight:650; letter-spacing:-.04em; }
+    .desktop .page-head h1 { font-size:28px; }
+    .muted { color:var(--muted); }
+    .caption { font-size:12px; color:var(--muted); }
+    .sync { display:inline-flex; align-items:center; gap:6px; color:var(--muted); font-size:12px; }
+    .sync::before { content:""; display:inline-block; width:7px; height:7px; background:var(--accent); border-radius:50%; }
+    .icon-btn { border:1px solid var(--line); border-radius:10px; background:#fff; padding:7px 11px; color:var(--ink); }
+    .hero { background:#fff; border:1px solid var(--line); padding:23px; border-radius:17px; }
+    .hero-label { font-size:13px; color:var(--muted); }
+    .hero-amount { font-size:42px; font-weight:650; letter-spacing:-.06em; margin:3px 0 7px; font-variant-numeric:tabular-nums; }
+    .desktop .hero-amount { font-size:52px; }
+    .metrics { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:15px; padding-top:15px; border-top:1px solid var(--line); }
+    .metric strong { display:block; font-size:18px; font-weight:650; font-variant-numeric:tabular-nums; }
+    .section-title { display:flex; justify-content:space-between; align-items:center; margin:24px 0 10px; font-size:16px; font-weight:650; }
+    .list { background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    .row { width:100%; border:0; border-bottom:1px solid var(--line); background:#fff; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:16px; text-align:left; color:var(--ink); }
+    .row:last-child { border-bottom:0; }
+    .row:hover { background:#f8faf7; }
+    .row-name { font-weight:600; }
+    .row-amount { font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .row-sub { color:var(--muted); font-size:12px; margin-top:3px; }
+    .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:10px; vertical-align:1px; background:var(--accent); }
+    .dot.blue { background:#6485ad; } .dot.gold { background:#b59861; } .dot.pale { background:#9babb6; } .dot.debt { background:var(--debt); }
+    .primary { background:var(--accent); border:1px solid var(--accent); border-radius:10px; color:#fff; padding:10px 15px; font-weight:600; }
+    .secondary { background:#fff; border:1px solid var(--line); border-radius:10px; color:var(--ink); padding:10px 15px; font-weight:600; }
+    .grid2 { display:grid; grid-template-columns:1.1fr .9fr; gap:20px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:15px; padding:20px; }
+    .card h2 { font-size:16px; margin:0 0 15px; }
+    .detail-big { font-size:33px; font-weight:650; letter-spacing:-.05em; font-variant-numeric:tabular-nums; margin:5px 0 10px; }
+    .field { margin:15px 0; }
+    .field label { display:block; color:var(--muted); font-size:13px; margin-bottom:6px; }
+    .field input { width:100%; border:1px solid #cad5ca; background:#fff; border-radius:10px; padding:11px 13px; color:var(--ink); }
+    .notice { border:1px solid #d5dfd2; background:var(--soft); border-radius:12px; padding:12px 14px; color:#345b45; font-size:13px; }
+    .warn { border-color:#ead7c8; background:var(--sand); color:#734b39; }
+    .chart { width:100%; height:185px; display:block; }
+    .desktop .chart { height:260px; }
+    .filters { display:flex; gap:6px; margin:15px 0; }
+    .filters button { border:1px solid var(--line); background:#fff; padding:7px 11px; border-radius:8px; font-size:12px; }
+    .filters button.active { background:var(--ink); color:#fff; }
+    .bar-line { margin:14px 0; }
+    .bar-label { display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px; }
+    .bar-track { height:9px; background:#edf0eb; border-radius:9px; overflow:hidden; }
+    .bar-fill { display:block; height:100%; background:var(--accent); border-radius:9px; }
+    .bar-fill.blue { background:#6485ad; } .bar-fill.gold { background:#b59861; } .bar-fill.pale { background:#9babb6; }
+    .event { padding:14px 16px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; }
+    .event:last-child { border-bottom:0; }
+    .event strong { font-weight:600; }
+    .event-value { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .event-value strong { display:block; }
+    .phone .row { padding:13px 14px; }
+    .phone .hero { padding:20px; }
+    .phone .hero-amount { font-size:38px; }
+    .phone .grid2 { display:block; }
+    .phone .grid2 > * + * { margin-top:16px; }
+    .phone .page-head { margin-top:6px; }
+    .phone .page-head h1 { font-size:22px; }
+    .phone .section-title { margin-top:22px; }
+    .small-link { border:0; background:none; color:var(--accent); font-size:12px; font-weight:650; }
+    .desktop .account-layout { display:grid; grid-template-columns:300px 1fr; gap:18px; }
+    .desktop .account-layout .list { height:520px; overflow:auto; }
+    .desktop .account-layout .selected { background:var(--soft); }
+    .phone .account-detail { margin-top:16px; }
+    .action-row { display:flex; gap:8px; margin-top:18px; flex-wrap:wrap; }
+    .comparison { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:20px 0; }
+    .comparison > div { border:1px solid var(--line); border-radius:10px; padding:13px; background:#fff; }
+    .comparison strong { display:block; font-variant-numeric:tabular-nums; font-size:19px; margin-top:6px; }
+    .footer-note { max-width:1480px; margin:0 auto 30px; padding:0 30px; color:#52615a; font-size:12px; }
+    @media(max-width:1100px) { .desktop { width:min(1060px,calc(100vw - 50px)); } .stage { justify-content:center; } }
+  </style>
+</head>
+<body data-screen="overview">
+  <header class="topbar"><div><div class="brand">Plutus</div><div class="subtitle">iPhone 与 Mac · 第一轮交互线框</div></div><div class="scenes" aria-label="切换线框页面"><button class="scene-btn" data-target="overview" aria-pressed="true">总览</button><button class="scene-btn" data-target="accounts" aria-pressed="false">账户</button><button class="scene-btn" data-target="update" aria-pressed="false">修改余额</button><button class="scene-btn" data-target="analysis" aria-pressed="false">分析</button><button class="scene-btn" data-target="history" aria-pressed="false">历史</button><button class="scene-btn" data-target="stale" aria-pressed="false">版本已变化</button></div></header>
+  <main class="stage">
+    <div><div class="column-label">iPhone · 单列与底部导航</div><div class="phone"><div class="statusbar"><span>9:41</span><span>●●●　100%</span></div><div class="phone-content">
+      <section class="screen" data-screen="overview"><div class="page-head"><h1>总览</h1><span class="sync">已同步 09:40</span></div><div class="hero"><div class="hero-label">净资产 · CNY</div><div class="hero-amount">¥588,500</div><div class="caption">截至今天 09:40　<button class="small-link" type="button" id="hide-phone">隐藏金额</button></div><div class="metrics"><div class="metric"><span class="caption">总资产</span><strong>¥888,500</strong></div><div class="metric"><span class="caption">总负债</span><strong>¥300,000</strong></div></div></div><div class="section-title">资产与负债 <button class="small-link" data-target="accounts">查看账户 →</button></div><div class="list"><button class="row" data-target="accounts"><span class="row-name"><i class="dot"></i>流动资金</span><span class="row-amount">¥88,500</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot blue"></i>投资</span><span class="row-amount">¥145,000</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot gold"></i>固定资产</span><span class="row-amount">¥620,000</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot pale"></i>应收款</span><span class="row-amount">¥35,000</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot debt"></i>负债</span><span class="row-amount">¥300,000</span></button></div><div class="action-row"><button class="primary" data-target="update">更新余额</button><button class="secondary" data-target="analysis">查看趋势</button></div></section>
+      <section class="screen" data-screen="accounts"><div class="page-head"><h1>账户</h1><span class="sync">已同步 09:40</span></div><div class="list"><button class="row" data-target="update"><span><span class="row-name">招商银行</span><span class="row-sub">储蓄卡 · 流动资金</span></span><span class="row-amount">¥56,500</span></button><button class="row" data-target="update"><span><span class="row-name">现金</span><span class="row-sub">流动资金</span></span><span class="row-amount">¥32,000</span></button><button class="row" data-target="update"><span><span class="row-name">指数基金</span><span class="row-sub">投资</span></span><span class="row-amount">¥145,000</span></button><button class="row" data-target="update"><span><span class="row-name">自住房</span><span class="row-sub">固定资产</span></span><span class="row-amount">¥620,000</span></button><button class="row" data-target="update"><span><span class="row-name">借出款</span><span class="row-sub">应收款</span></span><span class="row-amount">¥35,000</span></button><button class="row" data-target="update"><span><span class="row-name">住房贷款</span><span class="row-sub">负债</span></span><span class="row-amount">¥300,000</span></button></div><div class="action-row"><button class="primary">＋ 新建账户</button></div></section>
+      <section class="screen" data-screen="update"><div class="page-head"><h1>更新余额</h1><button class="icon-btn" data-target="accounts">关闭</button></div><div class="card"><div class="caption">招商银行 · 储蓄卡</div><div class="detail-big">¥56,500</div><div class="caption">当前已确认余额 · 今天 09:40</div><div class="field"><label for="phone-balance">新的账户余额</label><input id="phone-balance" inputmode="decimal" value="58,000.00"></div><div class="notice">与当前余额相比：增加 ¥1,500.00</div><div class="field"><label for="phone-note">备注（可选）</label><input id="phone-note" value="月末核对"></div><button class="primary" data-target="stale">模拟提交并查看版本变化</button></div></section>
+      <section class="screen" data-screen="analysis"><div class="page-head"><h1>分析</h1><span class="sync">已同步 09:40</span></div><div class="card"><div class="caption">近 6 个月</div><h2>净资产与负债</h2><svg class="chart" viewBox="0 0 320 185" role="img" aria-label="净资产上升、负债下降的趋势图"><path d="M20 18H310M20 75H310M20 132H310" stroke="#e0e6de" fill="none"/><polyline points="20,105 75,97 132,91 190,77 250,66 310,52" fill="none" stroke="#236a50" stroke-width="3"/><polyline points="20,48 75,50 132,54 190,58 250,61 310,65" fill="none" stroke="#99554d" stroke-width="2"/><text x="20" y="170" font-size="11" fill="#66736b">7月</text><text x="270" y="170" font-size="11" fill="#66736b">12月</text></svg><div class="caption"><i class="dot"></i>净资产　<i class="dot debt"></i>负债</div></div><div class="section-title">资产分配</div><div class="card"><div class="bar-line"><div class="bar-label"><span>固定资产</span><strong>69.8%</strong></div><div class="bar-track"><span class="bar-fill gold" style="width:69.8%"></span></div></div><div class="bar-line"><div class="bar-label"><span>投资</span><strong>16.3%</strong></div><div class="bar-track"><span class="bar-fill blue" style="width:16.3%"></span></div></div><div class="bar-line"><div class="bar-label"><span>流动资金</span><strong>10.0%</strong></div><div class="bar-track"><span class="bar-fill" style="width:10%"></span></div></div><div class="bar-line"><div class="bar-label"><span>应收款</span><strong>3.9%</strong></div><div class="bar-track"><span class="bar-fill pale" style="width:3.9%"></span></div></div><div class="caption">负债 / 总资产：33.8%</div></div></section>
+      <section class="screen" data-screen="history"><div class="page-head"><h1>历史</h1><button class="icon-btn">筛选</button></div><div class="list"><div class="event"><div><strong>招商银行 · 更新余额</strong><div class="row-sub">今天 09:40</div></div><div class="event-value"><strong>+¥1,500</strong><span class="caption">¥56,500</span></div></div><div class="event"><div><strong>住房贷款 · 更新余额</strong><div class="row-sub">昨天 18:23</div></div><div class="event-value"><strong>−¥4,000</strong><span class="caption">¥300,000</span></div></div><div class="event"><div><strong>借出款 · 创建账户</strong><div class="row-sub">11月 21日 12:15</div></div><div class="event-value"><strong>¥35,000</strong></div></div></div></section>
+      <section class="screen" data-screen="stale"><div class="page-head"><h1>余额已更新</h1><button class="icon-btn" data-target="update">返回</button></div><div class="notice warn">另一台设备先更新了招商银行余额。请根据最新金额确认这次修改。</div><div class="comparison"><div><span class="caption">iCloud 最新余额</span><strong>¥57,200</strong></div><div><span class="caption">你输入的余额</span><strong>¥58,000</strong></div></div><div class="card"><div class="caption">若继续提交，余额将增加</div><div class="detail-big">¥800</div><div class="caption">正式历史只记录成功提交的结果</div><div class="action-row"><button class="primary" data-target="accounts">按 ¥58,000 重新提交</button><button class="secondary" data-target="update">返回修改</button></div></div></section>
+    </div><nav class="phone-nav" aria-label="iPhone 导航"><button data-target="overview" class="active">总览</button><button data-target="accounts">账户</button><button data-target="analysis">分析</button><button data-target="history">历史</button></nav></div></div>
+    <div><div class="column-label">Mac · 边栏、列表与详情</div><div class="desktop"><aside class="sidebar"><div class="sidebar-title">Plutus</div><button data-target="overview" class="active">总览</button><button data-target="accounts">账户</button><div class="sidebar-small">分析</div><button data-target="analysis">趋势与分配</button><button data-target="history">历史记录</button><div class="sidebar-small">设置</div><button>iCloud 与数据</button></aside><div class="desktop-main">
+      <section class="screen" data-screen="overview"><div class="page-head"><h1>总览</h1><span class="sync">与 iCloud 已同步 · 09:40</span></div><div class="grid2"><div class="hero"><div class="hero-label">净资产 · CNY</div><div class="hero-amount">¥588,500</div><div class="caption">截至今天 09:40</div><div class="metrics"><div class="metric"><span class="caption">总资产</span><strong>¥888,500</strong></div><div class="metric"><span class="caption">总负债</span><strong>¥300,000</strong></div></div></div><div class="card"><h2>最近变动</h2><div class="event"><div>招商银行<div class="row-sub">今天 09:40</div></div><div class="event-value"><strong>+¥1,500</strong></div></div><div class="event"><div>住房贷款<div class="row-sub">昨天 18:23</div></div><div class="event-value"><strong>−¥4,000</strong></div></div><button class="small-link" data-target="history">查看全部历史 →</button></div></div><div class="section-title">资产与负债 <button class="small-link" data-target="accounts">查看账户 →</button></div><div class="list"><button class="row" data-target="accounts"><span class="row-name"><i class="dot"></i>流动资金</span><span class="row-amount">¥88,500</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot blue"></i>投资</span><span class="row-amount">¥145,000</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot gold"></i>固定资产</span><span class="row-amount">¥620,000</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot pale"></i>应收款</span><span class="row-amount">¥35,000</span></button><button class="row" data-target="accounts"><span class="row-name"><i class="dot debt"></i>负债</span><span class="row-amount">¥300,000</span></button></div></section>
+      <section class="screen" data-screen="accounts"><div class="page-head"><h1>账户</h1><button class="primary">＋ 新建账户</button></div><div class="account-layout"><div class="list"><button class="row selected" data-target="update"><span><span class="row-name">招商银行</span><span class="row-sub">储蓄卡 · 流动资金</span></span><span class="row-amount">¥56,500</span></button><button class="row"><span><span class="row-name">现金</span><span class="row-sub">流动资金</span></span><span class="row-amount">¥32,000</span></button><button class="row"><span class="row-name">指数基金</span><span class="row-amount">¥145,000</span></button><button class="row"><span class="row-name">自住房</span><span class="row-amount">¥620,000</span></button><button class="row"><span class="row-name">借出款</span><span class="row-amount">¥35,000</span></button><button class="row"><span class="row-name">住房贷款</span><span class="row-amount">¥300,000</span></button></div><div class="card"><div class="caption">流动资金 / 储蓄卡</div><div class="detail-big">招商银行</div><div class="hero-amount">¥56,500</div><div class="caption">最后更新：今天 09:40</div><div class="action-row"><button class="primary" data-target="update">更新余额</button><button class="secondary" data-target="history">查看历史</button></div><div class="section-title">最近记录</div><div class="event"><span>余额调整</span><strong>+¥1,500</strong></div><div class="event"><span>创建账户</span><strong>¥55,000</strong></div></div></div></section>
+      <section class="screen" data-screen="update"><div class="page-head"><h1>更新余额 · 招商银行</h1><span class="sync">已同步 09:40</span></div><div class="grid2"><div class="card"><div class="caption">当前已确认余额</div><div class="detail-big">¥56,500</div><div class="field"><label for="desktop-balance">新的账户余额</label><input id="desktop-balance" value="58,000.00"></div><div class="notice">与当前余额相比：增加 ¥1,500.00</div><div class="field"><label for="desktop-note">备注（可选）</label><input id="desktop-note" value="月末核对"></div><div class="action-row"><button class="primary" data-target="stale">模拟提交并查看版本变化</button><button class="secondary" data-target="accounts">取消</button></div></div><div class="card"><h2>提交规则</h2><p>设备联网后检查云端版本。云端确认成功，余额和历史才会更新。</p><p class="muted">如果另一台设备已先修改，保留你的输入并展示最新余额。</p></div></div></section>
+      <section class="screen" data-screen="analysis"><div class="page-head"><h1>趋势与资产分配</h1><span class="sync">已同步 09:40</span></div><div class="grid2"><div class="card"><h2>净资产与负债</h2><div class="filters"><button>30天</button><button class="active">6个月</button><button>1年</button><button>自定义</button></div><svg class="chart" viewBox="0 0 480 260" role="img" aria-label="净资产上升、负债下降的趋势图"><path d="M25 25H460M25 95H460M25 165H460M25 235H460" stroke="#e0e6de" fill="none"/><polyline points="25,180 105,169 190,157 275,135 360,119 460,99" fill="none" stroke="#236a50" stroke-width="4"/><polyline points="25,73 105,76 190,82 275,90 360,94 460,99" fill="none" stroke="#99554d" stroke-width="3"/></svg><div class="caption"><i class="dot"></i>净资产　<i class="dot debt"></i>负债</div></div><div class="card"><h2>资产分配</h2><div class="bar-line"><div class="bar-label"><span>固定资产</span><strong>69.8% · ¥620,000</strong></div><div class="bar-track"><span class="bar-fill gold" style="width:69.8%"></span></div></div><div class="bar-line"><div class="bar-label"><span>投资</span><strong>16.3% · ¥145,000</strong></div><div class="bar-track"><span class="bar-fill blue" style="width:16.3%"></span></div></div><div class="bar-line"><div class="bar-label"><span>流动资金</span><strong>10.0% · ¥88,500</strong></div><div class="bar-track"><span class="bar-fill" style="width:10%"></span></div></div><div class="bar-line"><div class="bar-label"><span>应收款</span><strong>3.9% · ¥35,000</strong></div><div class="bar-track"><span class="bar-fill pale" style="width:3.9%"></span></div></div><div class="notice">负债 / 总资产：33.8%　分母为总资产 ¥888,500</div></div></div></section>
+      <section class="screen" data-screen="history"><div class="page-head"><h1>历史记录</h1><button class="secondary">筛选日期与账户</button></div><div class="grid2"><div class="list"><div class="event"><div><strong>招商银行 · 更新余额</strong><div class="row-sub">今天 09:40</div></div><div class="event-value"><strong>+¥1,500</strong><span class="caption">余额 ¥56,500</span></div></div><div class="event"><div><strong>住房贷款 · 更新余额</strong><div class="row-sub">昨天 18:23</div></div><div class="event-value"><strong>−¥4,000</strong><span class="caption">余额 ¥300,000</span></div></div><div class="event"><div><strong>借出款 · 创建账户</strong><div class="row-sub">11月 21日 12:15</div></div><div class="event-value"><strong>¥35,000</strong></div></div></div><div class="card"><h2>事件详情</h2><div class="caption">招商银行 · 已由 iCloud 确认</div><div class="detail-big">+¥1,500</div><p>调整前：¥55,000</p><p>调整后：¥56,500</p><p>备注：月末核对</p><div class="caption">今天 09:40</div></div></div></section>
+      <section class="screen" data-screen="stale"><div class="page-head"><h1>余额已在其他设备更新</h1><button class="secondary" data-target="update">返回修改</button></div><div class="notice warn">你的提交没有覆盖云端数据。请核对最新余额后重新确认。</div><div class="comparison"><div><span class="caption">iCloud 最新余额</span><strong>¥57,200</strong></div><div><span class="caption">你输入的余额</span><strong>¥58,000</strong></div></div><div class="card"><div class="caption">按你输入的目标余额重新提交，变化额为</div><div class="detail-big">+¥800</div><div class="action-row"><button class="primary" data-target="accounts">重新确认提交</button><button class="secondary" data-target="update">继续修改</button></div></div></section>
+    </div></div></div>
+  </main>
+  <p class="footer-note">线框图使用演示数据。按钮用于切换页面和展示状态，不连接真实账本或 iCloud。正式 iOS 与 macOS 界面将分别采用系统导航与控件。</p>
+  <script>
+    document.addEventListener('click', function (event) {
+      var target = event.target.closest('[data-target]');
+      if (!target) return;
+      var screen = target.getAttribute('data-target');
+      document.body.setAttribute('data-screen', screen);
+      document.querySelectorAll('.scene-btn').forEach(function (button) { button.setAttribute('aria-pressed', button.getAttribute('data-target') === screen ? 'true' : 'false'); });
+      document.querySelectorAll('.phone-nav button, .sidebar button').forEach(function (button) { button.classList.toggle('active', button.getAttribute('data-target') === screen); });
+      document.querySelectorAll('.phone-content, .desktop-main').forEach(function (panel) { panel.scrollTop = 0; });
+    });
+  </script>
+</body>
+</html>

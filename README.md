@@ -1,16 +1,37 @@
 # Plutus
 
-Plutus 是面向 iPhone 与 Mac 的个人家庭资产助手。首版记录账户余额、资产负债和变化历史；同一 Apple 账户通过 iCloud 自动同步。离线可查看，修改需要联网。Mac 上计划提供只读 CLI，供 agent 查询本机已同步的数据。
+一个人的家庭财务助手，面向 iPhone 与 Mac。首版包含资产余额、投资收益、年度现金流计划、保单和用途账户；不记录逐笔收支，不提供多人共用。
 
-## 当前进度
+当前处于设计评审。计划采用 **Tauri 2 + React + shadcn/ui**，用同一套组件支持 iPhone 底栏与 Mac 分栏。架构和 Apple 平台验证事项见 [Tauri 2 技术设计](Plutus-技术设计-Tauri2.md)。
 
-目前是产品与技术设计阶段。仓库包含需求、交互线框、数据模型和 SQLite 建表草案；尚无可运行的 iOS/macOS 应用，也未完成 CloudKit 真机验证。线框使用演示数据。
+离线可编辑，先写入本机 SQLite。联网且 iCloud 可用时自动按业务记录同步。同一账户跨设备冲突时保留两份供确认。Mac 只读 CLI 供 agent 查询，返回数据时间与待同步状态。
 
-## Review 顺序
+## 先看设计截图
 
-1. [开发计划](Plutus-开发计划.md)与[需求草案](Plutus-需求草案.md)
-2. [iPhone / Mac 交互原型 v2](Plutus-交互线框.html)与[界面方案](Plutus-界面设计方案.md)。手机端参考提供的净资产标题、分类色带、白色账户卡片、添加账户分类页和历史记录布局
-3. [同步与版本校验](Plutus-同步与冲突.md)及[数据模型](Plutus-数据模型.md)
-4. [SQLite 建表草案](Plutus-schema.sql)、[开放数据格式](Plutus-开放数据格式.md)和[CLI 接口](Plutus-CLI接口.md)
+![iPhone：总览、五步建账、投资](design/iphone-core.png)
 
-原型是单文件 HTML。下载后用浏览器打开，点击顶部按钮可切换总览、添加账户、账户详情、趋势图、资产分配、月报、历史和版本过期状态。手机端历史记录支持左滑展示操作；手势设计另见界面方案。按钮仅演示页面流程，不连接真实财务数据。
+![iPhone：现金流、保单、用途](design/iphone-planning.png)
+
+![Mac 总览](design/10-mac-overview.png)
+
+![Mac 资产分栏](design/11-mac-assets.png)
+
+[全部截图与说明](design/README.md)
+
+## 交互与需求
+
+下载 [单文件交互原型 v3](Plutus-交互线框.html)，浏览器直接打开。可切换 iPhone / Mac、页面和正常/离线/冲突场景。使用虚构内存数据，刷新会重置，不读取个人数据、不连接 iCloud。
+
+1. [完整首版需求](Plutus-需求草案.md)与[功能/验收](Plutus-功能与验收.md)
+2. [双平台界面与手势](Plutus-界面设计方案.md)
+3. [同步设计](Plutus-同步与冲突.md)与[数据模型](Plutus-数据模型.md)
+4. [开放格式](Plutus-开放数据格式.md)、[CLI](Plutus-CLI接口.md)、[SQLite schema](Plutus-schema.sql)
+5. [开发计划与进度](Plutus-开发计划.md)
+
+界面方向已由用户确认（2026-12-01）。
+
+## 当前验证状态
+
+v3 原型已渲染 12 个页面的两种布局，并检查新增账户、更新余额、离线显示、分配校验和冲突选择。Tauri 实现等设计评审后开始。双平台运行、CloudKit 权限及自动同步、签名版 CLI 读取属于后续验证。
+
+现有 SwiftUI 草稿和 Python CLI 是早期工程材料。新方案继续使用已定义的 schema、金额口径和 CLI 接口。pstack 阶段依赖与验证证据列在 [开发计划](Plutus-开发计划.md)。

@@ -1,46 +1,42 @@
-# Plutus 数据模型与计算口径｜草案 v0.1
+# Plutus 数据模型与计算口径｜v1.0设计
+CNY 单账本、手动估值、余额型记录。本地先保存，离线可编辑。Tauri 2 方案将本机账本交给 Rust 领域层，继续使用当前定义的实体和财务口径。
 
-## 首版前提
-
-单人账本；首版按人民币和手动估值设计。余额调整从云端确认时生效，不回填过去日期。应用必须联网才能创建或修改；本机 SQLite 保留已确认数据，供离线查看和 Mac CLI 查询。
-
-## 业务实体
-
-| 实体 | 标识和主要字段 | 说明 |
+## 领域实体
+| 实体 | 关键字段 | 约束 |
 | --- | --- | --- |
-| `Ledger` | `id`, `name`, `baseCurrency`, `timeZone` | 一位用户的账本；时区在创建时确定，月报按账本时区分月 |
-| `Account` | `id`, `ledgerId`, `name`, `category`, `subtype`, `currency`, `balanceMinor`, `archived`, `cloudChangeTag` | 云端确认的当前账户状态。余额用最小货币单位整数存储；版本标记供条件提交 |
-| `BalanceChange` | `id`, `operationId`, `accountId`, `beforeMinor`, `afterMinor`, `serverCreatedAt`, `note` | 仅记录成功提交的开户余额和余额调整；同一操作 ID 用于超时后核实 |
-| `AccountChange` | `id`, `operationId`, `accountId`, `snapshotAfter`, `serverCreatedAt` | 账户名称、分类、子类型和归档状态的历史快照，供历史月报还原 |
-| `SyncState` | `lastSuccessfulFetchAt`, `lastError`, `accountStatus` | 本机数据新鲜度与可用性；CloudKit 内部同步令牌另存 |
+| Ledger | id,name,baseCurrency,timeZone | 单人，报表使用账本时区 |
+| Account | id,category,subtype,balanceMinor,archivedAt,cloudChangeTag,allocationRevision | 五类；金额非负；负债按正数 |
+| BalanceChange | id,operationId,beforeMinor,afterMinor,recordedAt,confirmedAt,status | 追加；opening/adjustment/check/resolution |
+| AccountChange | accountId,operationId,属性快照,recordedAt,confirmedAt,status | 保留名称/分类/归档历史 |
+| InvestmentGroup | id,name | 账户最多属于一个组，全部是视图 |
+| InvestmentSnapshot | accountId,seriesId,trackingStart,profitMinor,reportedRateBps,asOf,operationId | 累计收益可负/空；不增加资产；年化机构手工口径 |
+| AnnualPlan | id,year,cloudChangeTag | 每年唯一，项目修改触碰计划版本 |
+| PlanItem | planId,name,kind,amountMinor,frequency,startMonth,endMonth,policyId | 同保单同年唯一链接；无实际交易 |
+| Policy | name,type,company,insuredText,coverageMinor,premiumMinor,frequency,start/endDate,nextDue,status,linkedAccountId | 保额非资产，金额可空；关联账户仅说明 |
+| PurposeGoal | name,targetMinor,targetDate | 目标不产生资产 |
+| Allocation | goalId,accountId,amountMinor | 同目标/来源唯一，来源流动或投资；分配版本守卫 |
+| ReminderPreference | entityId,daysBefore,enabled | 本设备设置，不因多设备自动重复提醒 |
+| LocalOperation | operationId,aggregateKey,baseVersion,payload,dependsOn,state,recordedAt | SQLite持久outbox，顺序/幂等/重试 |
+| ConfirmedRecord | entityType,id,serverVersion,canonicalPayload,confirmedAt | 云端确认投影，不能被待同步修改覆盖 |
+| Conflict | id,aggregateKey,base/local/remoteSnapshots,status,resolutionOperationId | 保留两份，解决前不静默覆盖 |
+| SyncState | lastSuccessfulFetchAt,lastSuccessfulPushAt,pending/conflict/error | CLI与界面显示数据新鲜度 |
 
-每个实体使用稳定 UUID。账户类别固定为 `liquid`、`investment`、`fixed_asset`、`receivable`、`liability`；子类型按需求草案定义。首版以 CNY 为本位币；多币种启用前需先定义汇率来源与历史汇率口径。
+稳定UUID；货币用64位最小单位整数，JSON金额用十进制字符串。实际示例金额为演示方便使用元，原生必须整数。年化率用基点或定点数，不用二进制浮点作为财务事实。
 
-## 写入不变量
+## 存储不变量
+本机工作投影+事件+outbox同一SQLite事务；已同步投影独立保留。上传成功后确认投影+版本+outbox状态同一事务更新，重放后续待同步操作。未采用分支保留审计但不计入余额。关联记录以operationId分组，不假设单表UNIQUE(operationId)限制所有表只有一行。
 
-1. `Account.balanceMinor` 和对应 `BalanceChange` 必须作为同一云端业务操作提交。账户属性变化与对应 `AccountChange` 也如此。
-2. `BalanceChange.beforeMinor` 必须等于操作所基于的云端当前余额。云端版本过期时不保存变更，并保留用户表单草稿供重新确认。
-3. 历史记录追加保存，不原地覆盖。修改错误金额时提交一条新的余额调整；归档通过账户状态变化完成，历史仍可查。
-4. 本机 SQLite 只接收云端已确认的结果；账户当前状态、历史和同步状态在一个本机事务中更新。Mac CLI 仅读取一致快照。
-5. `operationId` 在一次用户提交的重试期间保持不变。超时后先查云端是否已有该操作，再决定重试，防止重复历史。
+应用是单机唯一写者，CLI 只读。JSON 字段用于单条操作或记录快照。设计 schema 的格式版本含在 DDL 中，Tauri 工程开始后以根目录 [SQLite schema](Plutus-schema.sql) 为基线。正式升级时验证迁移与回滚。
 
-## 财务计算
+## 财务规则
+- assets=liquid+fixed_asset+investment+receivable；netWorth=assets−liabilities。
+- 四类资产占比合计100%；负债率=liabilities/assets独立，分母0显示不可计算。
+- 分析排除固定资产时所有分子/分母及标题保持范围一致。
+- 月报按事件和属性快照重建；已同步视图按confirmedAt；本机待同步单独标暂定。无上月基线不生成虚假增长。
+- 收益直接使用有起算日期的人工累计快照，不从after−before推出；缺失值不为0，异起算日合计标“各自记录以来”；年化率不平均。
+- 计划年金额=每次金额×有效次数，月频范围内每月一次，年/一次性当年一次。结余=收入−支出。
+- 年保费仅计入保费摘要，保障金额不进资产；选择关联的保费才进入年度计划，不重复。
+- 分配只改变用途数据。余额下降允许已存在分配超额并提示；新分配不可超来源余额。并发校验见同步文件。
 
-- `totalAssets = liquid + investment + fixedAsset + receivable`
-- `totalLiabilities = liability`
-- `netWorth = totalAssets - totalLiabilities`
-- `assetShare(category) = categoryAmount / totalAssets`，仅对四类资产求占比；总资产为零时不显示百分比。
-- `liabilityRatio = totalLiabilities / totalAssets`，单独显示，可超过 100%；总资产为零时显示不可计算。
-- 账户调整差额为 `afterMinor - beforeMinor`；“目标余额”和“变化额”分别显示，避免用户混淆。
-- 月末余额取账本时区该月最后时刻之前已确认的最后一次账户余额；账户分类和归档状态也按当时的 `AccountChange` 还原。月度变化为本月末减上月末。
-- 趋势按相同历史口径取样。无记录时不生成虚构的趋势；同一日期多次修改时取该日最后一次确认结果。
-
-## 本机与云端映射
-
-CloudKit 私有数据库使用一个支持原子更新的自定义记录区。`Account`、`BalanceChange`、`AccountChange` 分别对应云端记录；同一设备上的 SQLite 是这些已确认记录的本机投影。不能把 SQLite 文件或 JSON 导出文件直接作为 iCloud 同步文件。
-
-打开编辑页时保存所见账户的云端版本。提交前获取或校验云端记录，并以“服务器记录未变化”为条件提交。若失败，拉取最新值，让用户决定是否按最新值重新提交。系统自动拉取其他设备已确认的变更；同步可能延迟，界面与 CLI 必须显示本机最近同步时间。
-
-Apple 文档依据：[条件保存](https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/recordsavepolicy/ifserverrecordunchanged)、[同区原子更新](https://developer.apple.com/documentation/cloudkit/ckmodifyrecordsoperation/isatomic)、[私有记录区](https://developer.apple.com/documentation/cloudkit/ckrecordzone)、[自动同步时机](https://developer.apple.com/documentation/cloudkit/cksyncengine-5sie5)。这些 API 的实际组合、错误返回和沙盒权限需在 Xcode 与双设备上验证。
-
-本机缓存的可执行建表草案见 [Plutus-schema.sql](Plutus-schema.sql)。表中冗余的当前账户状态与历史表必须由应用在同一个 SQLite 事务中更新，写入前校验云端已确认的结果。
+## 开放结构与实现边界
+[SQLite schema](Plutus-schema.sql)包含账户历史、规划实体、本机同步队列和确认视图。现有 Swift LedgerStore 为早期验证材料。Rust 保存事务、生产 CloudKit 映射和服务端版本校验按 [开发计划](Plutus-开发计划.md)验收。

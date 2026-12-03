@@ -1,27 +1,17 @@
-# Plutus 开放数据格式｜草案 v0.3
+# Plutus 开放数据格式｜v1.0设计
+本机SQLite保存结构化业务数据、已同步投影、待同步操作和冲突副本；CloudKit逐业务记录同步。绝不把整个SQLite或单JSON放进iCloud作为同步单元。JSON仅用于记录载荷与按需交换。
 
-## 数据存放
+## 公开结构
+DDL见[Plutus-schema.sql](Plutus-schema.sql)，领域语义见[数据模型](Plutus-数据模型.md)。表涵盖ledger、account、balance_change、account_change、investment_group、investment_snapshot、annual_plan、plan_item、policy、purpose_goal、allocation、local_operation、confirmed_record、sync_conflict、local_sync_status。设备通知偏好保存在独立本机设置中，不进入财务汇总。
 
-每台设备有独立的本机 SQLite 数据库，用于缓存已由 iCloud 确认的账户和余额历史；离线可读取。CloudKit 私有数据库是写入的确认方，按账户与历史记录同步。**不把一个 JSON 文件或整个 SQLite 文件放进 iCloud 当作同步单元。**
+金额使用最小货币单位整数，JSON交换时为十进制字符串；币种ISO4217；UUID稳定；时间ISO8601带时区。账户余额不负，累计收益可负；未填写金额为null，不自动补0。
 
-Mac 上的只读 CLI 查询本机 SQLite。数据库结构、计算口径和 CLI 的 JSON 输出公开并随版本维护。用户需要迁移或备份时，可按需导出 JSON；导出文件不是主存储，agent 查询不依赖它。
+## 导出与导入
+导出版本化JSON全量备份，另有CSV账户摘要。顶层含schema_version、exported_at、projection、last_successful_sync_at、pending_count、conflict_count、entities及events。默认导出本机工作视图，必须标记尚未同步和冲突；也可选仅已同步视图。
+不导出Apple ID、CloudKit令牌、凭据；公开导出中去除云端内部版本标记，保留业务UUID和操作关联供去重。
 
-## 本机数据库公开结构（设计阶段）
+导入先校验版本、金额、日期、引用、重复ID并预览影响。已有ID不盲覆盖；提供跳过或作为新更正。旧备份operationId不得直接重放为新的云端操作；创建新的导入操作并记录sourceId。完整恢复需映射账户/保单/计划/用途依赖，按依赖顺序同步。
 
-| 表 | 主要字段 | 用途 |
-| --- | --- | --- |
-| `ledger` | `id`, `name`, `base_currency` | 单人账本及本位币 |
-| `account` | `id`, `ledger_id`, `name`, `category`, `subtype`, `currency`, `balance_minor`, `cloud_version`, `archived_at` | 云端已确认的账户当前状态与版本 |
-| `balance_change` | `id`, `account_id`, `before_minor`, `after_minor`, `confirmed_at`, `note` | 成功提交的开户余额与余额变动历史 |
-| `local_sync_status` | `last_success_at`, `last_error` | 供应用与 CLI 展示本机缓存时间；CloudKit 内部令牌另存 |
-
-正式建表语句与迁移脚本在实现时定稿并公开。主键是稳定 UUID；关联字段使用外键，必要字段建索引。SQLite 采用事务与 WAL 模式；只有应用写库，CLI 使用只读事务取得一致快照。金额以最小货币单位的有符号 64 位整数存储；负债余额按正数录入，汇总时由账户类别决定扣除方向。多币种换算规则待确认。
-
-## 按需导出格式
-
-- 用户主动从 iPhone 或 Mac 导出 UTF-8 `plutus.json`；该文件不参与同步，也不作为 CLI 查询来源。
-- 顶层含 `schema_version` 和 `exported_at`；记录包含稳定 UUID、当前账户状态、已确认的余额变动历史及最近同步时间。
-- JSON 中金额用十进制字符串，避免其他语言以浮点数读取时丢失精度；币种用 ISO 4217 代码，时间用带时区的 ISO 8601 字符串。
-- 不导出 Apple ID、CloudKit 令牌、设备标识或访问凭据。导入时按稳定 ID 去重，并显式处理与现有数据的冲突。
-
-正式发布前提供 SQLite DDL、JSON Schema、字段说明、示例数据和格式升级规则。
+## Agent读取
+CLI 在只读事务中查询本机 SQLite。默认工作视图标记待同步和冲突，可选确认视图。数据库格式有版本号，CLI 遇到不兼容版本会停止查询。
+Mac 签名版验证直接读库权限。若应用容器隔离账本，由 App 向用户授权的目录发布查询用 SQLite 快照，CLI 返回快照时间。正式发布前补 JSON Schema、示例导出和迁移说明。见 [Tauri 2 技术设计](Plutus-技术设计-Tauri2.md)。

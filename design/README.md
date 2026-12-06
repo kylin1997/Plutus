@@ -1,6 +1,6 @@
 # Plutus v3 设计截图
 
-本目录均为真实渲染HTML原型得到的截图，使用虚构数据，不是原生App截图。iPhone和Mac共享视觉语言，分别设计导航与布局。
+本目录来自 HTML 原型的实际渲染，使用虚构数据。10 号是修订后的 Mac 总览，其余图保留 v3 版式。
 
 ## 图片概览
 - [iPhone：总览 / 五步建账 / 投资](iphone-core.png)
@@ -20,7 +20,7 @@
 | [07](07-iphone-assets.png) | 分类账户列表 |
 | [08](08-iphone-update.png) | 更新余额sheet |
 | [09](09-iphone-offline.png) | 离线保存后待同步状态 |
-| [10](10-mac-overview.png) | Mac总览 |
+| [10](10-mac-overview.png) | Mac 总览新稿，含资产负债构成和每月固定开支 |
 | [11](11-mac-assets.png) | Mac账户分栏 |
 | [12](12-mac-cashflow.png) | Mac收入/支出并排 |
 | [13](13-mac-onboarding.png) | Mac建账步骤栏 |

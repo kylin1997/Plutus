@@ -36,7 +36,7 @@ React 通过 Tauri invoke 调用 Rust 的业务命令。Rust 返回已保存视�
 | --- | --- |
 | `get_overview`、`list_accounts`、`get_history` | 查询条件与 `working\|confirmed` 视图；返回账户、历史和同步状态 |
 | `create_account`、`record_balance` | 指定操作 ID，更新时带账户 ID、预期本机修订号和余额分；返回已保存账户或明确错误 |
-| `get_sync_status`、`request_sync`、`resolve_conflict` | 查询状态、触发一次检查、以当前版本提交冲突选择 |
+| `get_sync_status`、`request_sync`、`resolve_conflict` | 查询状态、触发一次检查、带账户 ID 和已核对的本机修订号及云端版本提交冲突选择 |
 
 Mac 用 Tauri 单实例插件唤起现有窗口。Rust 仍为同一账本路径持有进程锁和一个写入连接，防止第二个写入者；CLI 可以并发只读。iOS 由 Rust 在进程内统一接管账本写入。两端都以 CloudKit 版本校验处理跨设备并发。单实例插件的适用范围见 [Tauri Single Instance](https://v2.tauri.app/plugin/single-instance/)。
 

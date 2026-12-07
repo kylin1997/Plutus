@@ -42,10 +42,15 @@
 .mac-breakdown-type{display:flex;align-items:center;gap:8px}
 .mac-breakdown-type i{display:inline-block;flex:0 0 7px;height:7px;border-radius:50%;background:var(--segment)}
 .mac-breakdown-note{color:#69717c;font-size:12px;margin:8px 0 12px}
-.mac-assets-reconcile{border-top:1px solid #eff0f3;padding-top:7px;color:#606b78;font-size:11px;display:grid;gap:3px;margin:0}
-.mac-assets-reconcile>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
-.mac-assets-reconcile dd{margin:0;text-align:right;white-space:nowrap}
-.mac-assets-reconcile .fund-total{color:#2e3540;font-weight:600}
+.mac-fund-uses{border:1px solid #e5e7ec;border-radius:14px;padding:12px 17px;margin-bottom:14px;background:#fff}
+.mac-fund-uses .mac-breakdown-head{margin-bottom:8px}
+.mac-fund-uses h2{font-size:16px;line-height:1.25}
+.mac-fund-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px}
+.mac-fund-heading small{color:#69717c}
+.mac-fund-uses dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.mac-fund-uses dl>div{border-radius:8px;background:#f6f7f9;padding:6px 9px;min-width:0}
+.mac-fund-uses dt{color:#56616f;font-size:11px}
+.mac-fund-uses dd{font-size:17px;font-weight:630;margin:1px 0 0;overflow-wrap:anywhere}
 .mac-debt-ratio{margin-top:auto;background:#f7f5f3;border-radius:9px;padding:10px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 .mac-debt-ratio strong{font-size:16px;font-weight:650}
 .mac-debt-ratio small{margin-left:5px;color:#6d655f;font-size:11px}
@@ -63,6 +68,7 @@
 .mac-overview-footer{display:flex;align-items:center;gap:17px;flex-wrap:wrap}
 @container (max-width:650px){
   .mac-balance-panels{grid-template-columns:1fr}
+  .mac-fund-uses dl{grid-template-columns:1fr 1fr}
   .mac-balance-metric{padding:0 12px}
 }
 @container (max-width:390px){
@@ -88,15 +94,15 @@ function action(label,act,cls='',attrs=''){return `<button class="${cls}" data-a
 function totalsCard(){return `<section class="hero"><div class="hero-head"><span>家庭净资产 <small>（元）</small></span>${action(icon(state.hidden?'eyeoff':'eye'),'privacy','icon-btn','aria-label="隐藏或显示金额"')}</div><div class="amount num">${money(net())}</div><div class="hero-meta"><div><span>总资产</span><strong class="num">${money(assets())}</strong></div><div><span>总负债</span><strong class="num">${money(debt())}</strong></div></div><div class="hero-footer"><span>12 月净资产变化 <strong>${signedMoney(net()-1664000)}</strong></span>${route('月报 '+icon('chevron'),'analytics','', 'data-analysis="report"')}</div></section>`}
 function overviewMoney(value){return money(value, Math.round(value * 100) % 100 === 0 ? 0 : 2)}
 function overviewShare(value, base){return state.hidden ? '••••' : base > 0 ? (value / base * 100).toFixed(1) + '%' : '—'}
-function macBreakdown(title, items, base, filter, footer){
+function macBreakdown(title, items, base, filter, footer = ''){
   const debtPanel = filter === 'liability';
   const hasAccounts = active().some(a => !debtPanel || a.cat === 'liability');
   const link = action((debtPanel ? '查看明细 ' : '全部账户 ') + icon('chevron'), 'overview-accounts', 'mac-overview-link',
     `data-filter="${filter}" aria-label="${debtPanel ? '查看负债明细' : '查看全部账户'}" ${hasAccounts ? '' : 'disabled'}`);
-  const chart = !state.hidden && base > 0 && items?.length
+  const chart = !state.hidden && base > 0 && items.length
     ? `<div class="mac-breakdown-track" aria-hidden="true">${items.filter(item => item.value > 0).map(item => `<span style="flex-grow:${item.value};background:${item.color}"></span>`).join('')}</div>` : '';
-  const rows = items?.length ? `<table class="mac-breakdown-table" aria-label="${title}"><thead><tr><th scope="col">${debtPanel ? '欠款类型' : '资金用途'}</th><th scope="col">金额（元）</th><th scope="col">${debtPanel ? '占总负债' : '占四类资金'}</th></tr></thead><tbody>${items.map(item => `<tr><td><span class="mac-breakdown-type"><i style="--segment:${item.color}" aria-hidden="true"></i>${item.label}</span></td><td>${overviewMoney(item.value)}</td><td>${overviewShare(item.value, base)}</td></tr>`).join('')}</tbody></table>`
-    : `<p class="mac-breakdown-note">${debtPanel ? '还没有负债账户' : '有账户的用途分配超过余额，请先核对用途账户。'}</p>`;
+  const rows = items.length ? `<table class="mac-breakdown-table" aria-label="${title}"><thead><tr><th scope="col">${debtPanel ? '欠款类型' : '资产类型'}</th><th scope="col">金额（元）</th><th scope="col">${debtPanel ? '占总负债' : '占总资产'}</th></tr></thead><tbody>${items.map(item => `<tr><td><span class="mac-breakdown-type"><i style="--segment:${item.color}" aria-hidden="true"></i>${item.label}</span></td><td>${overviewMoney(item.value)}</td><td>${overviewShare(item.value, base)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="mac-breakdown-note">${debtPanel ? '还没有负债账户' : '还没有资产账户'}</p>`;
   return `<section class="mac-breakdown"><div class="mac-breakdown-head"><h2>${title}</h2>${link}</div>${chart}${rows}${footer}</section>`;
 }
 const overviewMonth = {year:2026,month:12};
@@ -129,10 +135,16 @@ function macAssetUses(sources){
   }
   return categories.map(c => ({label:c.label,color:c.color,value:c.cents / 100}));
 }
+function macFundUses(){
+  const items = macAssetUses(eligible());
+  const details = route('查看用途 '+icon('chevron'),'goals','mac-overview-link');
+  const content = items ? `<dl>${items.map(item => `<div><dt><span class="mac-breakdown-type"><i style="--segment:${item.color}" aria-hidden="true"></i>${item.label}</span></dt><dd class="num">${overviewMoney(item.value)} 元</dd></div>`).join('')}</dl>`
+    : '<p class="mac-breakdown-note">有账户的用途分配超过余额，请先核对用途账户。</p>';
+  return `<section class="mac-fund-uses" aria-label="资金用途"><div class="mac-breakdown-head"><div class="mac-fund-heading"><h2>资金用途</h2><small>流动资金和投资理财按用途查看</small></div>${details}</div>${content}</section>`;
+}
 function macOverview(){
-  const sources = eligible();
-  const assetItems = macAssetUses(sources);
-  const fundTotal = Math.round(sum(sources.map(a => a.balance)) * 100) / 100;
+  const assetItems = cats.filter(c => c.id !== 'liability' && active().some(a => a.cat === c.id))
+    .map(c => ({label:c.name,color:c.color,value:total(c.id)})).sort((a,b) => b.value-a.value);
   const debtGroups = [
     {label:'房屋贷款',color:'#8d624f',subtypes:['房屋贷款','住房贷款','房贷']},
     {label:'信用卡',color:'#bc8a65',subtypes:['信用卡']},
@@ -151,8 +163,6 @@ function macOverview(){
   const investments = active().filter(a => a.cat === 'investment' && a.profit != null);
   const fixedTotal = sum(monthlyFixedPlans().map(p => p.amount));
   const ratio = `<div class="mac-debt-ratio"><span>负债率 <small>总负债 ÷ 总资产</small></span><strong class="num">${overviewShare(debtTotal, assetTotal)}</strong></div>`;
-  const otherAssets = Math.round((assetTotal - fundTotal) * 100) / 100;
-  const reconcile = `<dl class="mac-assets-reconcile">${assetItems ? `<div class="fund-total"><dt>四类资金合计</dt><dd>${overviewMoney(fundTotal)} 元</dd></div>` : ''}<div><dt>房产、车辆及应收款等</dt><dd>${overviewMoney(otherAssets)} 元</dd></div></dl>`;
   const modules = [
     ['投资收益',investments.length ? signedMoney(sum(investments.map(a => a.profit)))+' 元' : '待录入','investment'],
     ['年度预计结余',overviewMoney(income()-expenses())+' 元','cashflow']
@@ -163,7 +173,8 @@ function macOverview(){
       <div class="mac-balance-metric"><div class="metric-label">总资产 <span class="metric-unit">元</span></div><strong class="num">${overviewMoney(assetTotal)}</strong><span class="metric-note">流动资金、固定资产、投资、应收款</span></div>
       <div class="mac-balance-metric"><div class="metric-label">总负债 <span class="metric-unit">元</span></div><strong class="num">${overviewMoney(debtTotal)}</strong><span class="metric-note">贷款、信用卡及其他欠款余额</span></div>
     </section>
-    <div class="mac-balance-panels">${macBreakdown('资产构成',assetItems,fundTotal,'all',reconcile)}${macBreakdown('负债构成',debtItems,debtTotal,'liability',ratio)}</div>
+    <div class="mac-balance-panels">${macBreakdown('资产构成',assetItems,assetTotal,'all')}${macBreakdown('负债构成',debtItems,debtTotal,'liability',ratio)}</div>
+    ${macFundUses()}
     <section class="mac-monthly"><div class="mac-monthly-label"><h2>每月固定开支</h2><small>${overviewMonth.month} 月计划 · 按月固定项目</small></div><strong class="mac-monthly-amount num">${overviewMoney(fixedTotal)}<small>元/月</small></strong>${action('查看明细 '+icon('chevron'),'monthly-fixed','mac-overview-link','aria-label="查看每月固定开支明细"')}</section>
     <nav class="mac-quick-modules" aria-label="财务规划">${modules.map(([label,value,page]) => route(`<span class="module-label">${label} ${icon('chevron')}</span><strong class="num">${value}</strong>`,page)).join('')}</nav>
     <div class="mac-overview-footer">${route('资产月报 '+icon('chevron'),'analytics','mac-overview-link','data-analysis="report"')}${route('变动历史 '+icon('chevron'),'history','mac-overview-link')}</div>

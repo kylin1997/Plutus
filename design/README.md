@@ -20,7 +20,7 @@
 | [07](07-iphone-assets.png) | 分类账户列表 |
 | [08](08-iphone-update.png) | 更新余额sheet |
 | [09](09-iphone-offline.png) | 离线保存后待同步状态 |
-| [10](10-mac-overview.png) | Mac 总览，资产按用途分四类，并列负债构成与每月固定开支 |
+| [10](10-mac-overview.png) | Mac 总览，按类型展示资产构成，单列资金用途和每月固定开支 |
 | [11](11-mac-assets.png) | Mac账户分栏 |
 | [12](12-mac-cashflow.png) | Mac收入/支出并排 |
 | [13](13-mac-onboarding.png) | Mac建账步骤栏 |

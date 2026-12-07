@@ -42,6 +42,10 @@
 .mac-breakdown-type{display:flex;align-items:center;gap:8px}
 .mac-breakdown-type i{display:inline-block;flex:0 0 7px;height:7px;border-radius:50%;background:var(--segment)}
 .mac-breakdown-note{color:#69717c;font-size:12px;margin:8px 0 12px}
+.mac-assets-reconcile{border-top:1px solid #eff0f3;padding-top:7px;color:#606b78;font-size:11px;display:grid;gap:3px;margin:0}
+.mac-assets-reconcile>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+.mac-assets-reconcile dd{margin:0;text-align:right;white-space:nowrap}
+.mac-assets-reconcile .fund-total{color:#2e3540;font-weight:600}
 .mac-debt-ratio{margin-top:auto;background:#f7f5f3;border-radius:9px;padding:10px 11px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
 .mac-debt-ratio strong{font-size:16px;font-weight:650}
 .mac-debt-ratio small{margin-left:5px;color:#6d655f;font-size:11px}
@@ -50,7 +54,7 @@
 .mac-monthly-label small{color:#4c7068;white-space:nowrap}
 .mac-monthly-amount{font-size:24px;line-height:1.3;color:#25584d;font-weight:660;justify-self:end}
 .mac-monthly-amount small{font-weight:500;color:#4c7068;letter-spacing:0;margin-left:4px;white-space:nowrap}
-.mac-quick-modules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:8px 0 16px}
+.mac-quick-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0 16px}
 .mac-quick-modules button{border:1px solid #e7eaee;border-radius:11px;padding:10px 11px;display:grid;gap:3px;text-align:left;background:#fafbfc;min-width:0}
 .mac-quick-modules button:hover{border-color:#b9c6d2;background:#f5f8fb}
 .mac-quick-modules .module-label{color:#626b78;font-size:11px}
@@ -60,7 +64,6 @@
 @container (max-width:650px){
   .mac-balance-panels{grid-template-columns:1fr}
   .mac-balance-metric{padding:0 12px}
-  .mac-quick-modules{grid-template-columns:1fr 1fr}
 }
 @container (max-width:390px){
   .mac-balance-summary{grid-template-columns:1fr 1fr;gap:11px 0}
@@ -78,23 +81,23 @@ const paths={home:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',wallet:'M20 7V4H5a2 2 0 0 0 0
 const icon=(name,cls='')=>`<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]||paths.wallet}"/></svg>`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cats=[{id:'liquid',name:'流动资金',color:'#aa653e',tint:'#f8ede6',icon:'wallet',templates:['银行活期','支付宝','微信','现金','其他流动资金'],help:'可以随时使用的钱，例如银行活期、现金和支付账户余额。'},{id:'fixed_asset',name:'固定资产',color:'#477c8a',tint:'#eaf4f6',icon:'house',templates:['房产（自住）','汽车','其他固定资产'],help:'记录房产、汽车的当前估值。房贷请单独填入负债，不从房产估值里扣除。'},{id:'investment',name:'投资理财',color:'#7962a5',tint:'#f0ecf7',icon:'fund',templates:['银行理财','定期存款 / 大额存单','基金','股票','其他投资'],help:'记录投资账户的当前总价值。收益在投资模块单独录入，不由余额变化推算。'},{id:'receivable',name:'应收款',color:'#62779e',tint:'#ecf0f8',icon:'people',templates:['借给他人的钱','报销待收','其他应收款'],help:'已经属于你、尚未收回的钱。收回时分别核对这个账户与收款账户的余额。'},{id:'liability',name:'负债',color:'#6a6e7a',tint:'#f0f1f4',icon:'card',templates:['信用卡','个人借款','房屋贷款','其他负债'],help:'记录当前还欠多少，输入正数。Plutus 会在计算净资产时扣除负债。'}];
-const data={accounts:[{id:'a1',name:'招商银行',subtype:'银行活期',cat:'liquid',balance:86000},{id:'a2',name:'支付宝',subtype:'网络账户',cat:'liquid',balance:22000},{id:'a3',name:'微信',subtype:'网络账户',cat:'liquid',balance:8000},{id:'a4',name:'现金',subtype:'现金',cat:'liquid',balance:12000},{id:'a5',name:'自住房',subtype:'房产（自住）',cat:'fixed_asset',balance:1680000},{id:'a6',name:'家庭汽车',subtype:'汽车',cat:'fixed_asset',balance:120000},{id:'a7',name:'长期基金',subtype:'基金',cat:'investment',balance:188000,profit:28000,since:'2025-01-01',group:'长期投资'},{id:'a8',name:'银行定期',subtype:'定期存款',cat:'investment',balance:142000,profit:2000,since:'2026-01-01',group:'稳健配置',rate:3.1},{id:'a9',name:'借出款',subtype:'借给他人的钱',cat:'receivable',balance:100000},{id:'a10',name:'住房贷款',subtype:'房屋贷款',cat:'liability',balance:650000},{id:'a11',name:'招商信用卡',subtype:'信用卡',cat:'liability',balance:30000}],plans:[{id:'c1',year:2026,name:'工资酬劳',kind:'income',amount:30000,freq:'monthly',start:1,end:12},{id:'c2',year:2026,name:'年终奖金',kind:'income',amount:60000,freq:'once',start:12,end:12},{id:'c3',year:2026,name:'日常花销',kind:'stable',amount:9000,freq:'monthly',start:1,end:12},{id:'c4',year:2026,name:'房屋还款',kind:'stable',amount:6000,freq:'monthly',start:1,end:12},{id:'c5',year:2026,name:'家庭保费',kind:'stable',amount:16000,freq:'annual',start:1,end:12,note:'示例手工汇总；关联单张保单前移除此项避免重复'},{id:'c6',year:2026,name:'旅行与度假',kind:'flexible',amount:30000,freq:'annual',start:1,end:12},{id:'c7',year:2026,name:'兴趣与生活',kind:'flexible',amount:5000,freq:'monthly',start:1,end:12}],policies:[{id:'p1',name:'长期医疗保险',type:'医疗',company:'示例保险公司',insured:'本人',coverage:2000000,premium:4800,due:'2026-12-18',status:'有效'},{id:'p2',name:'综合意外保险',type:'意外',company:'示例保险公司',insured:'本人',coverage:500000,premium:1200,due:'2027-01-10',status:'有效'},{id:'p3',name:'定期寿险',type:'寿险',company:'示例保险公司',insured:'本人',coverage:1000000,premium:10000,due:'2027-03-20',status:'有效'}],goals:[{id:'g1',name:'家庭备用金',target:100000,icon:'shield',date:'2026-12-31',alloc:[{account:'a1',amount:80000}]},{id:'g2',name:'下一次旅行',target:30000,icon:'plane',date:'2027-06-01',alloc:[{account:'a2',amount:10000}]},{id:'g3',name:'教育储备',target:200000,icon:'book',date:'2030-09-01',alloc:[{account:'a7',amount:100000}]}],history:[{account:'a7',name:'长期基金',type:'更新余额',before:178000,after:188000,date:'2026-12-01 09:28'},{account:'a1',name:'招商银行',type:'更新余额',before:84000,after:86000,date:'2026-12-01 09:26'},{account:'a10',name:'住房贷款',type:'更新余额',before:652000,after:650000,date:'2026-12-01 09:24'}]};
+const data={accounts:[{id:'a1',name:'招商银行',subtype:'银行活期',cat:'liquid',balance:86000},{id:'a2',name:'支付宝',subtype:'网络账户',cat:'liquid',balance:22000},{id:'a3',name:'微信',subtype:'网络账户',cat:'liquid',balance:8000},{id:'a4',name:'现金',subtype:'现金',cat:'liquid',balance:12000},{id:'a5',name:'自住房',subtype:'房产（自住）',cat:'fixed_asset',balance:1680000},{id:'a6',name:'家庭汽车',subtype:'汽车',cat:'fixed_asset',balance:120000},{id:'a7',name:'长期基金',subtype:'基金',cat:'investment',balance:188000,profit:28000,since:'2025-01-01',group:'长期投资'},{id:'a8',name:'银行定期',subtype:'定期存款',cat:'investment',balance:142000,profit:2000,since:'2026-01-01',group:'稳健配置',rate:3.1},{id:'a9',name:'借出款',subtype:'借给他人的钱',cat:'receivable',balance:100000},{id:'a10',name:'住房贷款',subtype:'房屋贷款',cat:'liability',balance:650000},{id:'a11',name:'招商信用卡',subtype:'信用卡',cat:'liability',balance:30000}],plans:[{id:'c1',year:2026,name:'工资酬劳',kind:'income',amount:30000,freq:'monthly',start:1,end:12},{id:'c2',year:2026,name:'年终奖金',kind:'income',amount:60000,freq:'once',start:12,end:12},{id:'c3',year:2026,name:'日常花销',kind:'stable',amount:9000,freq:'monthly',start:1,end:12},{id:'c4',year:2026,name:'房屋还款',kind:'stable',amount:6000,freq:'monthly',start:1,end:12},{id:'c5',year:2026,name:'家庭保费',kind:'stable',amount:16000,freq:'annual',start:1,end:12,note:'示例手工汇总；关联单张保单前移除此项避免重复'},{id:'c6',year:2026,name:'旅行与度假',kind:'flexible',amount:30000,freq:'annual',start:1,end:12},{id:'c7',year:2026,name:'兴趣与生活',kind:'flexible',amount:5000,freq:'monthly',start:1,end:12}],policies:[{id:'p1',name:'长期医疗保险',type:'医疗',company:'示例保险公司',insured:'本人',coverage:2000000,premium:4800,due:'2026-12-18',status:'有效'},{id:'p2',name:'综合意外保险',type:'意外',company:'示例保险公司',insured:'本人',coverage:500000,premium:1200,due:'2027-01-10',status:'有效'},{id:'p3',name:'定期寿险',type:'寿险',company:'示例保险公司',insured:'本人',coverage:1000000,premium:10000,due:'2027-03-20',status:'有效'}],goals:[{id:'g1',name:'家庭备用金',purpose:'emergency',target:100000,icon:'shield',date:'2026-12-31',alloc:[{account:'a1',amount:80000}]},{id:'g2',name:'下一次旅行',target:30000,icon:'plane',date:'2027-06-01',alloc:[{account:'a2',amount:10000}]},{id:'g3',name:'教育储备',target:200000,icon:'book',date:'2030-09-01',alloc:[{account:'a7',amount:100000}]}],history:[{account:'a7',name:'长期基金',type:'更新余额',before:178000,after:188000,date:'2026-12-01 09:28'},{account:'a1',name:'招商银行',type:'更新余额',before:84000,after:86000,date:'2026-12-01 09:26'},{account:'a10',name:'住房贷款',type:'更新余额',before:652000,after:650000,date:'2026-12-01 09:24'}]};
 const state={page:'overview',mode:'phone',scenario:'normal',hidden:false,step:0,filter:'all',query:'',selected:'a1',cashTab:'income',year:2026,investGroup:'全部',analysis:'trend',period:'6个月',point:5,excludeFixed:false,modal:null,versionTested:false,refreshAt:'09:30',policyFilter:'全部',wizardAdded:0};
 const $=s=>document.querySelector(s);const money=(v,dec=0)=>state.hidden?'••••':Number(v).toLocaleString('zh-CN',{minimumFractionDigits:dec,maximumFractionDigits:dec});const signedMoney=v=>state.hidden?'••••':(v>0?'+':'')+money(v);const m=(v,dec=0)=>`<span class="num">${money(v,dec)}</span>`;const sum=a=>a.reduce((t,v)=>t+v,0);const cat=id=>cats.find(c=>c.id===id);const style=c=>`--cat:${c.color};--tint:${c.tint}`;const active=()=>data.accounts.filter(a=>!a.archived);const total=c=>sum(active().filter(a=>a.cat===c).map(a=>a.balance));const assets=()=>sum(active().filter(a=>a.cat!=='liability').map(a=>a.balance));const debt=()=>total('liability');const net=()=>assets()-debt();const account=id=>data.accounts.find(a=>a.id===id);const annual=p=>Math.round(p.amount*(p.freq==='monthly'?p.end-p.start+1:1)*100)/100;const plans=()=>data.plans.filter(p=>p.year===state.year);const income=()=>sum(plans().filter(p=>p.kind==='income').map(annual));const expenses=()=>sum(plans().filter(p=>p.kind!=='income').map(annual));const allocated=g=>sum(g.alloc.map(a=>a.amount));const assigned=id=>sum(data.goals.flatMap(g=>g.alloc).filter(a=>a.account===id).map(a=>a.amount));const goalTotal=()=>sum(data.goals.map(allocated));const eligible=()=>active().filter(a=>['liquid','investment'].includes(a.cat));const eligibleTotal=()=>sum(eligible().map(a=>a.balance));
 function action(label,act,cls='',attrs=''){return `<button class="${cls}" data-action="${act}" ${attrs}>${label}</button>`}function route(label,page,cls='',attrs=''){return action(label,'navigate',cls,`data-page="${page}" ${attrs}`)}function header(title,extra='',back=false){return `<div class="topline">${back?route(icon('back')+' 返回','assets','text-btn'):'<span class="eyebrow">PLUTUS · 我的家庭账本</span>'}<button class="sync-label" data-action="sync">${state.conflict?'1 项冲突待确认':state.scenario==='offline'?'离线 · '+(state.pending||0)+' 项待同步':state.pending?'本机已保存 · '+state.pending+' 项待同步':'iCloud · '+state.refreshAt}</button></div><div class="header"><h1>${title}</h1><div class="header-actions">${extra}</div></div>`}function title(text,link='',page=''){return `<div class="section-title"><h2>${text}</h2>${link?route(link+icon('chevron'),page,'text-btn'):''}</div>`}function navIcon(label,page,i){return route(icon(i)+`<span>${label}</span>`,page,state.page===page?'active':'')}
 function totalsCard(){return `<section class="hero"><div class="hero-head"><span>家庭净资产 <small>（元）</small></span>${action(icon(state.hidden?'eyeoff':'eye'),'privacy','icon-btn','aria-label="隐藏或显示金额"')}</div><div class="amount num">${money(net())}</div><div class="hero-meta"><div><span>总资产</span><strong class="num">${money(assets())}</strong></div><div><span>总负债</span><strong class="num">${money(debt())}</strong></div></div><div class="hero-footer"><span>12 月净资产变化 <strong>${signedMoney(net()-1664000)}</strong></span>${route('月报 '+icon('chevron'),'analytics','', 'data-analysis="report"')}</div></section>`}
 function overviewMoney(value){return money(value, Math.round(value * 100) % 100 === 0 ? 0 : 2)}
 function overviewShare(value, base){return state.hidden ? '••••' : base > 0 ? (value / base * 100).toFixed(1) + '%' : '—'}
-function macBreakdown(title, items, base, filter, ratio = ''){
+function macBreakdown(title, items, base, filter, footer){
   const debtPanel = filter === 'liability';
   const hasAccounts = active().some(a => !debtPanel || a.cat === 'liability');
   const link = action((debtPanel ? '查看明细 ' : '全部账户 ') + icon('chevron'), 'overview-accounts', 'mac-overview-link',
     `data-filter="${filter}" aria-label="${debtPanel ? '查看负债明细' : '查看全部账户'}" ${hasAccounts ? '' : 'disabled'}`);
-  const chart = !state.hidden && base > 0
+  const chart = !state.hidden && base > 0 && items?.length
     ? `<div class="mac-breakdown-track" aria-hidden="true">${items.filter(item => item.value > 0).map(item => `<span style="flex-grow:${item.value};background:${item.color}"></span>`).join('')}</div>` : '';
-  const rows = items.length ? `<table class="mac-breakdown-table" aria-label="${title}"><thead><tr><th scope="col">类别</th><th scope="col">金额（元）</th><th scope="col">${debtPanel ? '占总负债' : '占总资产'}</th></tr></thead><tbody>${items.map(item => `<tr><td><span class="mac-breakdown-type"><i style="--segment:${item.color}" aria-hidden="true"></i>${item.label}</span></td><td>${overviewMoney(item.value)}</td><td>${overviewShare(item.value, base)}</td></tr>`).join('')}</tbody></table>`
-    : `<p class="mac-breakdown-note">${debtPanel ? '还没有负债账户' : '还没有资产账户'}</p>`;
-  return `<section class="mac-breakdown"><div class="mac-breakdown-head"><h2>${title}</h2>${link}</div>${chart}${rows}${ratio}</section>`;
+  const rows = items?.length ? `<table class="mac-breakdown-table" aria-label="${title}"><thead><tr><th scope="col">${debtPanel ? '欠款类型' : '资金用途'}</th><th scope="col">金额（元）</th><th scope="col">${debtPanel ? '占总负债' : '占四类资金'}</th></tr></thead><tbody>${items.map(item => `<tr><td><span class="mac-breakdown-type"><i style="--segment:${item.color}" aria-hidden="true"></i>${item.label}</span></td><td>${overviewMoney(item.value)}</td><td>${overviewShare(item.value, base)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="mac-breakdown-note">${debtPanel ? '还没有负债账户' : '有账户的用途分配超过余额，请先核对用途账户。'}</p>`;
+  return `<section class="mac-breakdown"><div class="mac-breakdown-head"><h2>${title}</h2>${link}</div>${chart}${rows}${footer}</section>`;
 }
 const overviewMonth = {year:2026,month:12};
 function monthlyFixedPlans(){
@@ -106,10 +109,30 @@ function openMonthlyFixed(){
   showSheet('每月固定开支', `<div class="detail-line"><span>当月计划合计</span><strong class="num">${overviewMoney(sum(projects.map(p => p.amount)))} 元/月</strong></div>${rows || '<p class="info-note">本月未设置按月固定开支。</p>'}<p class="info-note">来自年度现金流中当月生效、按月支付的固定项目。按年和一次性开支在年度计划中查看。</p>`,
     {sub:`${overviewMonth.year} 年 ${overviewMonth.month} 月计划`,footer:action('打开年度现金流','overview-cashflow','primary full')});
 }
+function macAssetUses(sources){
+  const categories = [
+    {id:'emergency',label:'应急备用金',color:'#4d8378',cents:0},
+    {id:'cash',label:'活钱',color:'#57809a',cents:0},
+    {id:'goals',label:'心理账户',color:'#b28167',cents:0},
+    {id:'long-term',label:'长期投资',color:'#7b65a1',cents:0}
+  ];
+  const byUse = Object.fromEntries(categories.map(c => [c.id,c]));
+  for(const source of sources){
+    let left = Math.round(source.balance * 100);
+    for(const goal of data.goals){
+      const portion = sum(goal.alloc.filter(a => a.account === source.id).map(a => Math.round(a.amount * 100)));
+      byUse[goal.purpose === 'emergency' ? 'emergency' : 'goals'].cents += portion;
+      left -= portion;
+    }
+    if(left < 0)return null;
+    byUse[source.cat === 'liquid' ? 'cash' : 'long-term'].cents += left;
+  }
+  return categories.map(c => ({label:c.label,color:c.color,value:c.cents / 100}));
+}
 function macOverview(){
-  const assetAccounts = active().filter(a => a.cat !== 'liability');
-  const assetItems = cats.filter(c => assetAccounts.some(a => a.cat === c.id))
-    .map(c => ({label:c.name,color:c.color,value:total(c.id)})).sort((a,b) => b.value-a.value);
+  const sources = eligible();
+  const assetItems = macAssetUses(sources);
+  const fundTotal = Math.round(sum(sources.map(a => a.balance)) * 100) / 100;
   const debtGroups = [
     {label:'房屋贷款',color:'#8d624f',subtypes:['房屋贷款','住房贷款','房贷']},
     {label:'信用卡',color:'#bc8a65',subtypes:['信用卡']},
@@ -126,16 +149,13 @@ function macOverview(){
   const eye = action(icon(state.hidden?'eyeoff':'eye'),'privacy','icon-btn',`aria-label="${state.hidden?'显示':'隐藏'}金额"`);
   const topActions = route(icon('plus')+' 添加账户','wizard','secondary') + action(icon('refresh')+' 更新余额','review','primary');
   const investments = active().filter(a => a.cat === 'investment' && a.profit != null);
-  const nextPolicy = data.policies.filter(p => p.status === '有效' && p.due).sort((a,b) => a.due.localeCompare(b.due))[0];
-  const firstGoal = data.goals[0];
-  const goalProgress = firstGoal ? overviewShare(allocated(firstGoal), firstGoal.target) : '暂无目标';
   const fixedTotal = sum(monthlyFixedPlans().map(p => p.amount));
   const ratio = `<div class="mac-debt-ratio"><span>负债率 <small>总负债 ÷ 总资产</small></span><strong class="num">${overviewShare(debtTotal, assetTotal)}</strong></div>`;
+  const otherAssets = Math.round((assetTotal - fundTotal) * 100) / 100;
+  const reconcile = `<dl class="mac-assets-reconcile">${assetItems ? `<div class="fund-total"><dt>四类资金合计</dt><dd>${overviewMoney(fundTotal)} 元</dd></div>` : ''}<div><dt>房产、车辆及应收款等</dt><dd>${overviewMoney(otherAssets)} 元</dd></div></dl>`;
   const modules = [
     ['投资收益',investments.length ? signedMoney(sum(investments.map(a => a.profit)))+' 元' : '待录入','investment'],
-    ['年度预计结余',overviewMoney(income()-expenses())+' 元','cashflow'],
-    ['保单缴费',nextPolicy ? esc(nextPolicy.due.slice(5).replace('-',' 月 '))+' 日' : '暂无待办','insurance'],
-    [firstGoal ? esc(firstGoal.name) : '用途账户',goalProgress,'goals']
+    ['年度预计结余',overviewMoney(income()-expenses())+' 元','cashflow']
   ];
   return `<div class="mac-overview">${header('家庭财务总览',topActions)}
     <section class="mac-balance-summary" aria-label="本机资产负债汇总">
@@ -143,7 +163,7 @@ function macOverview(){
       <div class="mac-balance-metric"><div class="metric-label">总资产 <span class="metric-unit">元</span></div><strong class="num">${overviewMoney(assetTotal)}</strong><span class="metric-note">流动资金、固定资产、投资、应收款</span></div>
       <div class="mac-balance-metric"><div class="metric-label">总负债 <span class="metric-unit">元</span></div><strong class="num">${overviewMoney(debtTotal)}</strong><span class="metric-note">贷款、信用卡及其他欠款余额</span></div>
     </section>
-    <div class="mac-balance-panels">${macBreakdown('资产构成',assetItems,assetTotal,'all')}${macBreakdown('负债构成',debtItems,debtTotal,'liability',ratio)}</div>
+    <div class="mac-balance-panels">${macBreakdown('资产构成',assetItems,fundTotal,'all',reconcile)}${macBreakdown('负债构成',debtItems,debtTotal,'liability',ratio)}</div>
     <section class="mac-monthly"><div class="mac-monthly-label"><h2>每月固定开支</h2><small>${overviewMonth.month} 月计划 · 按月固定项目</small></div><strong class="mac-monthly-amount num">${overviewMoney(fixedTotal)}<small>元/月</small></strong>${action('查看明细 '+icon('chevron'),'monthly-fixed','mac-overview-link','aria-label="查看每月固定开支明细"')}</section>
     <nav class="mac-quick-modules" aria-label="财务规划">${modules.map(([label,value,page]) => route(`<span class="module-label">${label} ${icon('chevron')}</span><strong class="num">${value}</strong>`,page)).join('')}</nav>
     <div class="mac-overview-footer">${route('资产月报 '+icon('chevron'),'analytics','mac-overview-link','data-analysis="report"')}${route('变动历史 '+icon('chevron'),'history','mac-overview-link')}</div>

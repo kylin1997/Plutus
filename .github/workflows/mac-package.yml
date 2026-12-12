@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: plutus-mac-${{ github.ref }}
+  group: plutus-mac-${{ github.sha }}
   cancel-in-progress: false
 jobs:
   mac:
@@ -27,6 +27,7 @@ jobs:
           xcrun --sdk macosx --show-sdk-version
       - uses: Swatinem/rust-cache@v2
         with:
+          key: universal-mac-v1
           workspaces: |
             ledger
             src-tauri

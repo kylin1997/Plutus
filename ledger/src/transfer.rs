@@ -42,7 +42,10 @@ fn export_snapshot(db: &Connection, format: &str) -> Result<Vec<u8>> {
         return Ok(csv.into_bytes());
     }
     ensure!(format == "json", "不支持的导出格式");
-    let ledger = read::snapshot(db)?;
+    let mut ledger = read::snapshot(db)?;
+    if let Some(data) = ledger.as_object_mut() {
+        data.remove("deleted_expenses");
+    }
     let conflicts: i64 = db.query_row(
         "SELECT count(*) FROM sync_conflict WHERE state='open'",
         [],

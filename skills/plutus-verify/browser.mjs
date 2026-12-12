@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -7,9 +7,11 @@ import { join } from 'node:path'
 import assert from 'node:assert/strict'
 
 const dir=mkdtempSync(join(tmpdir(),'plutus-test-'))
-const db=join(dir,'ledger.sqlite')
+let db=join(dir,'ledger.sqlite')
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+const browser=process.env.PLUTUS_WEBKIT
+  ? await webkit.launch({executablePath:process.env.WEBKIT_PATH})
+  : await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
 const page=await browser.newPage({viewport:{width:1190,height:800}})
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
@@ -23,6 +25,147 @@ const click=async(name,scope)=>button(name,scope).click()
 const modal=page.getByRole('dialog')
 const fill=(name,value)=>modal.getByLabel(name).fill(value)
 const read=()=>ipc('load_ledger',{})
+async function accountCategories(){
+  db=join(dir,"accountCategories.sqlite")
+  await page.goto(server.resolvedUrls.local[0])
+  await click('添加账户')
+
+  const groups=[['储蓄卡','网络帐户','其它'],['股票','基金','贵金属','其它投资'],['房产','汽车','其它'],['应收款'],['信用卡','贷款','应付款','其它']]
+  let count=0
+  for(const [idx,group] of groups.entries()){
+    for(const subtype of group){
+      await click(subtype,page.locator('.account-templates'))
+      await fill('账户名称',subtype+(count+1))
+      await fill('银行或机构','同一家银行')
+      await modal.locator('input[name=balance]').fill('100.25')
+      await click('保存账户')
+      await modal.waitFor({state:'hidden'})
+      const data=read()
+      assert.equal(data.accounts[count].subtype,subtype)
+      assert.equal(data.accounts[count].balance,10025)
+      count++
+    }
+    if(idx<groups.length-1)await click('下一步')
+  }
+  await click('完成盘点')
+  await page.reload()
+  await page.getByText('701.75',{exact:true}).first().waitFor()
+  assert.equal(cli('summary').net_worth_minor,'70175')
+  console.log('PASS 15 account types, 5 categories, 1102.75 assets and 401 liabilities, 701.75 net')
+  await click('全部资产',page.locator('nav'))
+  await page.locator('.account-pick').first().click()
+  await click('更新活期余额')
+  await modal.locator('input[name=balance]').fill('500')
+  await page.keyboard.press('Escape')
+  await click('继续编辑')
+  assert.equal(await modal.locator('input[name=balance]').inputValue(),'500')
+  await modal.getByRole('checkbox').check()
+  await click('保存余额')
+  await modal.waitFor({state:'hidden'})
+  assert.equal(read().history[0].reason,'更正余额')
+  assert.equal(cli('summary').net_worth_minor,'110150')
+  console.log('PASS unsaved input, correction and CLI')
+}
+
+async function termSettlements(){
+  db=join(dir,"termSettlements.sqlite")
+
+  for (const [mode,included] of [['withdraw',false],['principal',false],['compound',false],['principal',true],['withdraw',true]]) {
+    const id=crypto.randomUUID()
+    const balance=included?mode==='withdraw'?11645000:8645000:8600000
+    const account={id,revision:0,name:id,category:'liquid',subtype:'储蓄卡',balance,cash:null,mode:'simple',note:'',checked_at:null,archived:false,institution:'',holdings:[],
+        deposits:[{id:crypto.randomUUID(),name:'定期',principal:3000000,start:'2024-01-01',due:'2025-01-01',renew:false,remind:false,rate:'',estimated:null}]}
+    ipc('save_changes',{changes:[{account,reason:'新建账户',checked:false}],operationId:crypto.randomUUID()})
+    await page.goto(server.resolvedUrls.local[0])
+    await click('全部资产',page.locator('nav'))
+    await page.locator('.account-pick').last().click()
+    await click('支取或续存')
+    await modal.getByLabel('处理方式').selectOption(mode)
+    if(mode!=='withdraw')await fill('新的到期日期','2027-01-01')
+    await fill('实收利息','450')
+    if(included)await modal.getByRole('checkbox').check()
+    await click(mode==='withdraw'?'确认支取':'确认续存')
+    await modal.waitFor({state:'hidden'})
+    const saved=read().accounts.at(-1)
+    assert.equal(saved.balance,8645000)
+    assert.equal(saved.deposits[0]?.principal??0,mode==='principal'?3000000:mode==='compound'?3045000:0)
+    assert.ok(!saved.deposits.some(row=>row.id===account.deposits[0].id))
+    console.log('PASS',mode,'already credited',included,'balance',saved.balance)
+  }
+}
+
+async function macReview(){
+  db=join(dir,"macReview.sqlite")
+
+  await page.setViewportSize({width:900,height:640})
+  const changes=[['工资卡','liquid','储蓄卡',86000],['基金','investment','基金',142000],['信用卡','liability','信用卡',30000]].map(([name,category,subtype,balance])=>({account:{id:crypto.randomUUID(),name,category,subtype,balance:balance*100,revision:0,mode:'simple',cash:null,holdings:[],deposits:[],institution:'招商银行',note:'',archived:false,checked_at:null},reason:'新建账户',checked:false}))
+  ipc('save_changes',{changes,operationId:crypto.randomUUID()})
+  await page.goto(server.resolvedUrls.local[0])
+  await click('全部资产',page.locator('nav'))
+  await click('按银行或机构汇总')
+  const group=page.locator('.account-group')
+  for(const expected of ['228,000','30,000','198,000'])assert.ok((await group.innerText()).includes(expected))
+  await page.locator('.account-pick').first().click()
+  await click('固定资产')
+  assert.equal(await page.locator('.account-inspector').count(),0)
+  await click('全部')
+  await page.locator('.account-pick').first().click()
+  await page.getByLabel('搜索账户或机构').fill('没有匹配')
+  assert.equal(await page.locator('.account-inspector').count(),0)
+  await page.getByLabel('搜索账户或机构').fill('')
+  await page.locator('.account-pick').first().click()
+  await click('归档')
+  await click('归档账户',modal)
+  await modal.waitFor({state:'hidden'})
+  assert.equal(cli('summary').net_worth_minor,'11200000')
+  await click('已归档')
+  await page.locator('.account-pick').first().click()
+  await click('恢复账户')
+  await click('恢复账户',modal)
+  await modal.waitFor({state:'hidden'})
+  assert.equal(cli('summary').net_worth_minor,'19800000')
+  assert.equal(await page.locator('.account-inspector').count(),0)
+  console.log('PASS M02 and A08')
+  await click('总览')
+  await click('更新余额')
+  const rows=page.locator('.account-review-row')
+  await rows.first().locator('button').first().focus()
+  await page.keyboard.press('Enter')
+  await modal.waitFor()
+  await page.keyboard.press('Escape')
+  await modal.waitFor({state:'hidden'})
+  assert.ok(await rows.first().locator('button').first().evaluate(el=>el===document.activeElement))
+  await page.keyboard.press('Enter')
+  await click('确认余额未变')
+  await modal.waitFor({state:'hidden'})
+  await page.waitForFunction(()=>document.querySelectorAll('.account-review-row')[1].querySelector('button')===document.activeElement)
+  await page.keyboard.press('Enter')
+  await modal.locator('input[name=balance]').fill('140000')
+  await page.keyboard.press('Enter')
+  await modal.waitFor({state:'hidden'})
+  await click('跳过',rows.last())
+  await click('结束盘点')
+  await page.getByText(/已核对 2 项 · 已跳过 1 项/).waitFor()
+  assert.equal(read().accounts[2].checked_at,null)
+  assert.equal(cli('summary').net_worth_minor,'19600000')
+  console.log('PASS M03 and M05')
+  await click('总览')
+  const annual=page.locator('.fixed-costs').getByText('年度',{exact:true})
+  await annual.click()
+  await click('添加年度开支')
+  await fill('项目名称','物业费')
+  await fill('金额（元/年）','3600')
+  await click('保存开支')
+  await modal.getByText('物业费').click()
+  await fill('金额（元/年）','4800')
+  await click('保存开支')
+  await modal.getByText('物业费').waitFor()
+  await click('关闭')
+  assert.match(await page.locator('.fixed-costs').innerText(),/4,800/)
+  assert.equal(cli('summary').net_worth_minor,'19600000')
+  console.log('PASS M06')
+}
+
 try {
   await page.goto(server.resolvedUrls.local[0])
   await click('添加账户')
@@ -119,6 +262,26 @@ try {
   await button('确认导入 0 项').waitFor()
   assert.ok(await button('确认导入 0 项').isDisabled())
   await click('关闭')
+  const backup={version:1,unit:'CNY_minor',ledger:read()}
+  await click('总览')
+  await fixed.getByText('年度',{exact:true}).click()
+  await modal.getByText('物业费').click()
+  await click('删除项目')
+  await click('确认删除此记录')
+  await modal.getByText(/还没有年度固定开支/).waitFor()
+  await click('关闭')
+  await click('数据与设置',page.locator('nav'))
+  await file('snapshot.json',' '.repeat(16*1024*1024)+JSON.stringify(backup))
+  await click('继续预检')
+  const restore=modal.getByLabel('处理物业费')
+  assert.equal(await restore.inputValue(),'skip')
+  assert.equal(read().expenses.filter(e=>e.name==='物业费').length,0)
+  await restore.selectOption({label:'恢复已删除的开支'})
+  await click('确认导入 1 项')
+  await modal.waitFor({state:'hidden'})
+  assert.equal(read().expenses.filter(e=>e.name==='物业费').length,1)
+  assert.equal(read().accounts.length,3)
+  assert.equal(cli('summary').net_worth_minor,'-2595025')
   await click('导出 JSON 备份')
   await modal.getByText(/文件包含真实金额/).waitFor()
   await click('关闭')
@@ -131,6 +294,10 @@ try {
       assert.ok(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' horizontal overflow '+width)
     }
   }
+  await page.setViewportSize({width:1190,height:800})
+  await accountCategories()
+  await termSettlements()
+  await macReview()
   assert.deepEqual(errors,[])
   console.log('PASS: browser UI, SQLite reopen, deposits, partial withdrawal, holdings, fixed costs, reconciliation, privacy, CLI totals and compact layouts')
 } catch(e){

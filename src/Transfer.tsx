@@ -4,7 +4,7 @@ import { parse } from 'csv-parse/browser/esm/sync'
 import { type Account, type Change, type Category, type Entry, type Expense, type Ledger, type PageProps, categories, parseMoney, amount } from './types'
 import { Button, Modal } from './ui'
 
-type Row = {change:Change; match?:Change; duplicate:boolean}
+type Row = {change:Change; match?:Change; duplicate:boolean; restore?:boolean}
 type Decision = 'create' | 'skip' | 'correct'
 type Format = 'json' | 'csv'
 function csvChanges(text:string):Change[]{
@@ -41,7 +41,9 @@ function matchRows(text:string,ledger:Ledger):Row[]{
     if('expense' in change){
       const old=ledger.expenses.find(e=>e.id===item.id)
       if(change.expense.deleted)throw new Error('备份中含已删除的开支')
-      return {change,duplicate:!!old,match:old?{expense:{...change.expense,revision:old.revision}}:undefined}
+      const deleted=ledger.deleted_expenses?.[item.id]
+      const revision=old?.revision??deleted
+      return {change,duplicate:!!revision,restore:!!deleted,match:revision?{expense:{...change.expense,revision}}:undefined}
     }
     const a=change.account
     const matches=ledger.accounts.filter(o=>json?o.id===a.id:o.name===a.name&&o.category===a.category&&o.subtype===a.subtype)
@@ -58,12 +60,13 @@ export default function Transfer({ledger,save,hidden}:PageProps){
   const [choices,setChoices]=useState<Decision[]>([])
   const [format,setFormat]=useState<Format>()
   const [busy,setBusy]=useState(false)
+  const [large,setLarge]=useState<File>()
   const selected=preview.flatMap((row,i)=>choices[i]==='create'?[row.change]:choices[i]==='correct'&&row.match?[row.match]:[])
   async function read(file:File){
     try{
       setBusy(true)
       setMessage('')
-      if(file.size>16*1024*1024)throw new Error('文件超过 16 MB')
+      setLarge(undefined)
       const rows=matchRows(await file.text(),ledger)
       const edits=rows.flatMap(r=>r.match?[r.match]:r.duplicate?[]:[r.change])
       if(edits.length)await invoke('validate_import',{changes:edits})
@@ -93,25 +96,29 @@ export default function Transfer({ledger,save,hidden}:PageProps){
     <h2>导入与导出</h2>
     <p className="muted">CSV 每行填写名称、类别 ID、账户类型、余额（元），用英文逗号分隔。例：支付宝,liquid,网络帐户,5000</p>
     <p className="muted">JSON 可恢复账户、定期、持仓、余额历史和固定开支。CSV 仅含账户摘要，导入时按活期或简易余额处理。</p>
-    <div className="actions"><label className="btn outline">选择文件<input disabled={busy||hidden} className="file-picker" type="file" accept=".json,.csv" onChange={e=>{const f=e.currentTarget.files?.[0];if(f)void read(f);e.currentTarget.value=''}}/></label>
+    <div className="actions"><label className="btn outline">选择文件<input disabled={busy||hidden} className="file-picker" type="file" accept=".json,.csv" onChange={e=>{const f=e.currentTarget.files?.[0];if(f){if(f.size>16*1024*1024)setLarge(f);else void read(f)}e.currentTarget.value=''}}/></label>
       <Button disabled={busy||hidden} onClick={()=>setFormat('json')}>导出 JSON 备份</Button>
       <Button variant="outline" disabled={busy||hidden} onClick={()=>setFormat('csv')}>导出 CSV 摘要</Button></div>
     {hidden&&<p>显示金额后可导入或导出账本。</p>}
     {message&&!preview.length&&<p role="status">{message}</p>}
+    {large&&<Modal title="读取较大的账本文件？" onClose={()=>setLarge(undefined)}>
+      <p>文件约 {Math.ceil(large.size/1024/1024)} MB，检查可能需要一些时间。请确认文件来源可信。</p>
+      <Button onClick={()=>read(large)}>继续预检</Button>
+    </Modal>}
     {format&&<Modal title="确认导出" onClose={()=>setFormat(undefined)}>
       <p>文件包含真实金额和账户名称，请妥善保存。{format==='csv'?'账户摘要不含持仓与变动历史。':'备份包含本机尚未同步的数据。'}</p>
       <Button disabled={busy} onClick={write}>选择保存位置</Button>
     </Modal>}
     {!!preview.length&&<Modal title="导入预览" onClose={()=>{if(!busy)setPreview([])}}>
       <p>已有记录默认跳过。选择更正会以文件内容更新对应记录，保留原有历史。</p>
-      {preview.map(({change:c,match,duplicate},i)=>{
+      {preview.map(({change:c,match,duplicate,restore},i)=>{
         const item='account' in c?c.account:c.expense
         return <div key={item.id} className="list-row"><span>{item.name}<small>{'account' in c?c.account.subtype:c.expense.year+' 年固定开支'}</small></span>
           <strong>{amount('account' in c?c.account.balance:c.expense.amount,hidden)}</strong>
           <select disabled={busy} aria-label={'处理'+item.name} value={choices[i]} onChange={e=>setChoices(choices.map((v,j)=>i===j?e.target.value as Decision:v))}>
             {!duplicate&&<option value="create">新建</option>}
-            {match&&<option value="correct">更正已有记录</option>}
-            <option value="skip">{duplicate?'已存在，跳过':'跳过'}</option>
+            {match&&<option value="correct">{restore?'恢复已删除的开支':'更正已有记录'}</option>}
+            <option value="skip">{restore?'已删除，跳过':duplicate?'已存在，跳过':'跳过'}</option>
           </select>
         </div>
       })}

@@ -119,5 +119,19 @@ pub(crate) fn snapshot(db: &Connection) -> rusqlite::Result<Value> {
         "SELECT count(*) FROM local_operation WHERE state IN ('pending','sending','failed','conflict')",
         [], |r| r.get(0)
     )?;
-    Ok(json!({"accounts":accounts,"expenses":expenses,"history":history,"pending":pending}))
+    let mut snapshot =
+        json!({"accounts":accounts,"expenses":expenses,"history":history,"pending":pending});
+    let deleted = db
+        .prepare(
+            "SELECT id,revision FROM expense_revision WHERE NOT EXISTS
+         (SELECT 1 FROM plan_item WHERE id=expense_revision.id)",
+        )?
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+        })?
+        .collect::<rusqlite::Result<std::collections::BTreeMap<_, _>>>()?;
+    if !deleted.is_empty() {
+        snapshot["deleted_expenses"] = json!(deleted);
+    }
+    Ok(snapshot)
 }

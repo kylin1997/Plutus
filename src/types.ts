@@ -66,6 +66,7 @@ export interface Entry {
 export interface Ledger {
   accounts: Account[]
   expenses: Expense[]
+  deleted_expenses?: Record<string,number>
   history: Entry[]
   pending: number
 }

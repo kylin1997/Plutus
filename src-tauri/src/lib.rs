@@ -65,28 +65,38 @@ fn resolve_conflict(store: State<'_, Store>, id: String, choice: String) -> Resu
 }
 
 #[tauri::command]
-async fn export_ledger(app: AppHandle) -> Result<bool, String> {
+fn validate_import(store: State<'_, Store>, changes: Value) -> Result<(), String> {
+    let mut db = store.connection()?;
+    ledger::validate_import(&mut db, changes)
+}
+
+#[tauri::command]
+async fn export_ledger(app: AppHandle, format: String) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let (ext, label) = match format.as_str() {
+            "json" => ("json", "JSON"),
+            "csv" => ("csv", "CSV"),
+            _ => return Err("导出格式无效".into()),
+        };
         let Some(file) = app
             .dialog()
             .file()
-            .set_file_name("Plutus.json")
-            .add_filter("JSON", &["json"])
+            .set_file_name(format!("Plutus.{ext}"))
+            .add_filter(label, &[ext])
             .blocking_save_file()
         else {
             return Ok(false);
         };
         let path = file.into_path().map_err(|error| error.to_string())?;
-        if path.extension().and_then(|ext| ext.to_str()) != Some("json") {
-            return Err("请选择 .json 文件".to_owned());
+        if path.extension().and_then(|ext| ext.to_str()) != Some(ext) {
+            return Err(format!("请选择 .{ext} 文件"));
         }
         let store = app.state::<Store>();
-        let mut db = store.connection()?;
-        let tx = db.transaction().map_err(|error| error.to_string())?;
-        let snapshot = ledger::snapshot(&tx)?;
-        let bytes =
-            serde_json::to_vec_pretty(&json!({"version":1,"unit":"CNY_minor","ledger":snapshot}))
-                .map_err(|error| error.to_string())?;
+        let bytes = {
+            let mut db = store.connection()?;
+            let tx = db.transaction().map_err(|error| error.to_string())?;
+            ledger::export(&tx, ext)?
+        };
         let mut temp = tempfile::NamedTempFile::new_in(path.parent().ok_or("无效路径")?)
             .map_err(|error| error.to_string())?;
         use std::io::Write;
@@ -130,6 +140,7 @@ pub fn run() {
             save_changes,
             synchronize,
             resolve_conflict,
+            validate_import,
             export_ledger
         ])
         .run(tauri::generate_context!())

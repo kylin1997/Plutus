@@ -161,17 +161,28 @@ fn history(db: &Connection, options: &Options) -> QueryResult<Value> {
     };
     let start = options.from.map(|d| d.to_string());
     let end = options.to.map(|d| d.to_string());
+    let has_archive = !options.confirmed && db.table_exists(None, "import_history")?;
     let events = |table: &str| {
+        let archive = if !has_archive {
+            ""
+        } else if table == "balance_change" {
+            "UNION ALL SELECT id,NULL,account_id,kind,before_minor,after_minor,checked,
+             recorded_at,NULL,note,'imported',rowid FROM import_history"
+        } else {
+            "UNION ALL SELECT h.id,NULL,h.account_id,h.name,a.category,a.subtype,a.currency,NULL,
+             NULL,json_object('settlement',json(h.settlement),'reason',h.note),h.recorded_at,
+             NULL,'imported',h.rowid FROM import_history h JOIN account a ON h.account_id=a.id"
+        };
         let sql = format!(
-            "SELECT * FROM {table}
+            "SELECT * FROM (SELECT *,rowid AS sort_id FROM {table} {archive})
             WHERE (?1 IS NULL OR account_id=?1)
             AND (?2 IS NULL OR date({time},?4)>=?2)
             AND (?3 IS NULL OR date({time},?4)<=?3)
             AND (NOT ?5 OR state='confirmed')
             AND (?6 OR state<>'superseded')
-            ORDER BY {time} DESC, rowid DESC"
+            ORDER BY {time} DESC, sort_id DESC"
         );
-        rows(
+        let mut results = rows(
             db,
             &sql,
             rusqlite::params![
@@ -182,7 +193,13 @@ fn history(db: &Connection, options: &Options) -> QueryResult<Value> {
                 options.confirmed,
                 options.superseded
             ],
-        )
+        )?;
+        for event in &mut results {
+            if let Some(fields) = event.as_object_mut() {
+                fields.remove("sort_id");
+            }
+        }
+        Ok::<_, Box<dyn std::error::Error>>(results)
     };
     Ok(
         json!({"balance_events":events("balance_change")?, "account_events":events("account_change")?}),

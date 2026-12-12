@@ -168,3 +168,75 @@ fn fixed_expenses_split_atomic_periods_and_keep_tombstone_revision() {
         1
     );
 }
+
+#[test]
+fn export_and_restore_preserves_history_without_replaying_operations() {
+    let mut db = memory();
+    save(&mut db, json!([change(card(), "新建账户", false)]), "open").unwrap();
+    let mut corrected = snapshot(&db).unwrap()["accounts"][0].clone();
+    corrected["balance"] = json!(8_500_000);
+    save(
+        &mut db,
+        json!([change(corrected, "更正余额", true)]),
+        "correct",
+    )
+    .unwrap();
+    let mut next = snapshot(&db).unwrap()["accounts"][0].clone();
+    next["deposits"][0]["principal"] = json!(2_000_000);
+    next["balance"] = json!(8_505_000);
+    let mut withdrawal = change(next, "部分支取", false);
+    withdrawal["settlement"] = json!({"id":"term","principal":1_000_000,"interest":5_000,"included":false,"mode":"withdraw"});
+    save(&mut db, json!([withdrawal]), "partial").unwrap();
+
+    let backup: Value = serde_json::from_slice(&export(&db, "json").unwrap()).unwrap();
+    assert_eq!(backup["pending_count"], 3);
+    assert_eq!(backup["conflict_count"], 0);
+    let ledger = &backup["ledger"];
+    let mut restored = memory();
+    let mut account = ledger["accounts"][0].clone();
+    account["revision"] = json!(0);
+    let changes = json!([{"account":account,"reason":"导入账户","checked":false,"history":ledger["history"]}]);
+    validate_import(&mut restored, changes.clone()).unwrap();
+    assert_eq!(snapshot(&restored).unwrap()["accounts"], json!([]));
+    for (key, value) in [
+        ("at", json!("bad")),
+        ("after", json!(-1)),
+        ("account_id", json!("other")),
+        ("id", ledger["history"][1]["id"].clone()),
+    ] {
+        let mut invalid = changes.clone();
+        invalid[0]["history"][0][key] = value;
+        assert!(validate_import(&mut restored, invalid.clone()).is_err());
+        assert!(save(&mut restored, invalid, "bad").is_err());
+    }
+    save(&mut restored, changes.clone(), "restore").unwrap();
+    assert!(validate_import(&mut restored, changes).is_err());
+    let after = snapshot(&restored).unwrap();
+    assert_eq!(after["pending"], 1);
+    assert_eq!(after["accounts"][0]["checked_at"], account["checked_at"]);
+    assert_eq!(after["accounts"][0]["deposits"], account["deposits"]);
+    assert_eq!(
+        &after["history"].as_array().unwrap()[1..],
+        ledger["history"].as_array().unwrap()
+    );
+    assert_eq!(after["history"][1]["settlement"]["interest"], 5000);
+    assert_eq!(after["history"][2]["kind"], "correction");
+    let payload: String = restored
+        .query_row("SELECT payload_json FROM local_operation", [], |r| r.get(0))
+        .unwrap();
+    assert!(!payload.contains("history"));
+}
+
+#[test]
+fn csv_preserves_cents_quotes_and_escapes_formula_names() {
+    let mut db = memory();
+    let mut account = card();
+    account["name"] = json!("=a,\"b\"");
+    account["balance"] = json!(8_600_001);
+    save(&mut db, json!([change(account, "open", false)]), "add").unwrap();
+    assert_eq!(
+        String::from_utf8(export(&db, "csv").unwrap()).unwrap(),
+        "\"'=a,\"\"b\"\"\",liquid,储蓄卡,86000.01\r\n"
+    );
+    assert!(export(&db, "xls").is_err());
+}

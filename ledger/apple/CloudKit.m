@@ -2,7 +2,6 @@
 #import <Foundation/Foundation.h>
 #include <string.h>
 
-// Called only on the ledger sync worker. No SQLite transaction spans a request.
 typedef void (^Reply)(NSDictionary *);
 
 static NSDictionary *failure(NSError *error) {
@@ -69,8 +68,6 @@ static void pull(CKDatabase *db, NSString *cursor, Reply reply) {
     [db addOperation:fetch];
 }
 
-// The head guards the account version. The immutable change is also a receipt
-// for recovering a successful upload whose response never reached the device.
 static void push(CKDatabase *db, NSDictionary *event, Reply reply) {
     CKRecordID *headID = [[CKRecordID alloc] initWithRecordName:event[@"key"] zoneID:ledgerZone()];
     [db fetchRecordWithID:headID completionHandler:^(CKRecord *current, NSError *error) {

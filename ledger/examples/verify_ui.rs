@@ -1,4 +1,3 @@
-//! Development test harness. Each browser invocation reopens a temporary ledger.
 use plutus_ledger::{open, save, snapshot, sync};
 use serde_json::{json, Value};
 use std::{env, io, path::PathBuf};
@@ -13,6 +12,10 @@ fn main() -> Result<(), String> {
             state["cloud"] = json!(false);
             state["conflicts"] = sync::conflicts(&db)?;
             println!("{state}");
+        }
+        Some("validate_import") => {
+            plutus_ledger::validate_import(&mut db, input["args"]["changes"].clone())?;
+            println!("null");
         }
         Some("save_changes") => {
             let args = &input["args"];

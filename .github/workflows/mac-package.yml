@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   group: plutus-mac-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   mac:
     runs-on: macos-15

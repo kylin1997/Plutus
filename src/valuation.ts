@@ -18,8 +18,7 @@ function checkTotal(cents: number) {
   return cents
 }
 
-// Round each holding independently to the nearest cent, including half-cent ties.
-function product(quantity: bigint, price: string) {
+function roundedValueInCents(quantity: bigint, price: string) {
   const denominator = scale * scale
   const numerator = quantity * decimal(price) * 100n
   return checkTotal(Number((numerator + denominator / 2n) / denominator))
@@ -28,8 +27,8 @@ function product(quantity: bigint, price: string) {
 export function valueHolding(h: Holding) {
   const quantity = decimal(h.quantity)
   if (quantity <= 0n) throw new Error('持有数量须大于 0')
-  const value = product(quantity, h.current_price)
-  const cost = h.cost_price === null ? null : product(quantity, h.cost_price)
+  const value = roundedValueInCents(quantity, h.current_price)
+  const cost = h.cost_price === null ? null : roundedValueInCents(quantity, h.cost_price)
   const profit = cost === null ? null : value - cost
   const rate = cost ? (value - cost) / cost * 100 : null
   return { value, cost, profit, rate }

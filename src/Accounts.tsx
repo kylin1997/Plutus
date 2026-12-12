@@ -72,11 +72,14 @@ function AccountEditor({ edit, hidden, institutions, save, onClose, onSaved }: {
   }[kind]
   let difference: number | null = null
   if (value.trim()) {
-    try { difference = parseMoney(value) - previous } catch { /* Validate incomplete decimal input on submit. */ }
+    try { difference = parseMoney(value) - previous } catch { difference = null }
   }
 
+  const [discarding, setDiscarding] = useState(false)
   function requestClose() {
-    if (!saving && (!dirty || window.confirm('放弃本次尚未保存的输入？'))) onClose()
+    if (saving) return
+    if (dirty) setDiscarding(true)
+    else onClose()
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -118,6 +121,12 @@ function AccountEditor({ edit, hidden, institutions, save, onClose, onSaved }: {
   }
 
   return <Modal title={title} onClose={requestClose}>
+    {discarding && <Modal title="放弃尚未保存的输入？" onClose={() => setDiscarding(false)}>
+      <div className="actions">
+        <Button variant="outline" onClick={() => setDiscarding(false)}>继续编辑</Button>
+        <Button variant="destructive" onClick={onClose}>放弃修改</Button>
+      </div>
+    </Modal>}
     <form className="account-form" onSubmit={submit} onChange={() => setDirty(true)}>
       <div className="muted">{kind === 'create' ? categories[account.category][0] : account.name} · 人民币</div>
       {(kind === 'create' || kind === 'edit') && <>

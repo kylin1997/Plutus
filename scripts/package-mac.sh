@@ -39,10 +39,10 @@ hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$work/$image"
 ditto "$mountpoint/Plutus.app" "$work/Plutus.app"
 codesign --verify --deep --strict "$work/Plutus.app"
 if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
-  # Only on a disposable macOS runner. Never open the developer's personal ledger.
+  database="$HOME/Library/Application Support/com.plutus.ledger/ledger.sqlite"
+  [[ ! -e "$database" ]] || { echo "Smoke test requires a clean runner" >&2; exit 1; }
   "$work/Plutus.app/Contents/MacOS/$executable" &
   app_pid=$!
-  database="$HOME/Library/Application Support/com.plutus.ledger/ledger.sqlite"
   for i in {1..30}; do
     [[ -s "$database" ]] && break
     sleep 1

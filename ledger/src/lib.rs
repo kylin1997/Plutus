@@ -2,6 +2,8 @@
 //! working rows, history and outbox in the same write transaction.
 mod model;
 mod read;
+mod transfer;
+pub use transfer::export;
 pub mod sync;
 
 pub use model::{valuation, Account, Deposit, Expense, Holding};
@@ -49,6 +51,10 @@ fn init(path: &Path) -> Result<Connection> {
     );
     tx.execute_batch(
         "CREATE TABLE IF NOT EXISTS expense_revision(id TEXT PRIMARY KEY,revision INTEGER NOT NULL);
+         CREATE TABLE IF NOT EXISTS import_history(
+           id TEXT PRIMARY KEY, account_id TEXT NOT NULL REFERENCES account(id), name TEXT NOT NULL,
+           before_minor INTEGER, after_minor INTEGER NOT NULL, recorded_at TEXT NOT NULL, note TEXT NOT NULL,
+           kind TEXT NOT NULL, checked INTEGER NOT NULL, settlement TEXT);
          CREATE TABLE IF NOT EXISTS save_receipt(id TEXT PRIMARY KEY,request TEXT NOT NULL);
          INSERT OR IGNORE INTO ledger(id,name,time_zone) VALUES ('main','家庭账本','Asia/Shanghai');
          INSERT OR IGNORE INTO local_sync_status(ledger_id) VALUES ('main');"
@@ -58,7 +64,6 @@ fn init(path: &Path) -> Result<Connection> {
 }
 
 pub fn snapshot(db: &Connection) -> Result<Value, String> {
-    // A read-only CLI may already have started a transaction for this snapshot.
     let result = if db.is_autocommit() {
         db.unchecked_transaction().and_then(|tx| {
             let data = read::snapshot(&tx)?;
@@ -72,10 +77,19 @@ pub fn snapshot(db: &Connection) -> Result<Value, String> {
 }
 
 pub fn save(db: &mut Connection, changes: Value, operation_id: &str) -> Result<(), String> {
-    save_batch(db, changes, operation_id).map_err(|e| e.to_string())
+    save_batch(db, changes, operation_id, false).map_err(|e| e.to_string())
 }
 
-fn save_batch(db: &mut Connection, changes: Value, operation_id: &str) -> Result<()> {
+pub fn validate_import(db: &mut Connection, changes: Value) -> Result<(), String> {
+    save_batch(db, changes, &Uuid::new_v4().to_string(), true).map_err(|e| e.to_string())
+}
+
+fn save_batch(
+    db: &mut Connection,
+    changes: Value,
+    operation_id: &str,
+    preview: bool,
+) -> Result<()> {
     ensure!(model::valid_id(operation_id), "操作编号无效");
     let request = serde_json::to_string(&changes)?;
     let edits: Vec<Change> = serde_json::from_value(changes)?;
@@ -118,7 +132,11 @@ fn save_batch(db: &mut Connection, changes: Value, operation_id: &str) -> Result
         "INSERT INTO save_receipt(id,request) VALUES (?1,?2)",
         params![operation_id, request],
     )?;
-    tx.commit()?;
+    if preview {
+        tx.rollback()?;
+    } else {
+        tx.commit()?;
+    }
     Ok(())
 }
 
@@ -144,6 +162,7 @@ fn apply(db: &Connection, edit: &mut Change, op: &str, at: &str, remote: bool) -
             reason,
             checked,
             settlement,
+            history,
         } => {
             account.name = account.name.trim().to_owned();
             account.institution = account.institution.trim().to_owned();
@@ -161,7 +180,20 @@ fn apply(db: &Connection, edit: &mut Change, op: &str, at: &str, remote: bool) -
             }
             if !remote {
                 ensure!(account.revision == revision, "账户已更新，请重新核对");
-                account.checked_at = if *checked {
+                account.checked_at = if history.is_some() {
+                    ensure!(
+                        old.is_none() && !*checked && settlement.is_none(),
+                        "历史只能导入新账户"
+                    );
+                    ensure!(
+                        account
+                            .checked_at
+                            .as_ref()
+                            .is_none_or(|t| chrono::DateTime::parse_from_rfc3339(t).is_ok()),
+                        "核对日期无效"
+                    );
+                    account.checked_at.clone()
+                } else if *checked {
                     Some(at.to_owned())
                 } else {
                     old.as_ref().and_then(|a| a.checked_at.clone())
@@ -176,6 +208,10 @@ fn apply(db: &Connection, edit: &mut Change, op: &str, at: &str, remote: bool) -
             account.revision = revision + 1;
             write_account(db, account, at, remote)?;
             write_details(db, account, settlement.as_ref(), at)?;
+            if let Some(rows) = history {
+                ensure!(!remote, "同步记录不可带入本地备份");
+                transfer::restore_history(db, account, rows)?;
+            }
             let before = old.as_ref().map(|a| a.balance);
             let kind = match before {
                 None => "opening",

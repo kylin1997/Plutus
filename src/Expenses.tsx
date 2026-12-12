@@ -36,8 +36,9 @@ function Editor({item,month,save,close}:{item:Expense;month:number;save:PageProp
       close()
     }catch(err){setError(String(err));setSaving(false)}
   }
+  const [deleting,setDeleting]=useState(false)
   async function remove(){
-    if(!window.confirm('删除本年度的这条固定开支记录？'))return
+    if(!deleting){setDeleting(true);return}
     setSaving(true)
     try{await save([{expense:{...item,deleted:true}}]);close()}
     catch(err){setError(String(err));setSaving(false)}
@@ -52,7 +53,7 @@ function Editor({item,month,save,close}:{item:Expense;month:number;save:PageProp
       </div>}
       <p className="muted">{item.year} 年有效{item.revision>0&&start>item.start?'，生效月之前的金额会保留':''}</p>
       {error&&<p role="alert">{error}</p>}
-      <div className="actions">{item.revision>0&&<Button disabled={saving} variant="destructive" onClick={remove}>删除项目</Button>}
+      <div className="actions">{item.revision>0&&<Button disabled={saving} variant="destructive" onClick={remove}>{deleting?'确认删除此记录':'删除项目'}</Button>}
         <Button type="submit" disabled={saving}>保存开支</Button>
       </div>
     </form>
@@ -75,11 +76,11 @@ export default function Expenses({ledger,save,hidden}:{ledger:PageProps['ledger'
     {frequency&&!editing&&<Modal title={labels[frequency]+'固定开支'} onClose={()=>setFrequency(null)}>
       <p className="muted">{year} 年{frequency==='monthly'?month+' 月':''} · 合计 {amount(total(frequency),hidden)} {units[frequency]}</p>
       {!rows.length&&<p>本年度还没有{labels[frequency]}固定开支。</p>}
-      {rows.map(p=><button key={p.id} className="list-row" onClick={()=>setEditing(p)}>
+      {rows.map(p=><button disabled={hidden} key={p.id} className="list-row" onClick={()=>setEditing(p)}>
         <span>{p.name}{frequency==='monthly'&&<small>{p.start} 至 {p.end} 月</small>}</span>
         <strong>{amount(p.amount,hidden)} {units[frequency]}</strong><ChevronRight/>
       </button>)}
-      <div className="actions"><Button onClick={()=>setEditing({frequency,year,name:'',amount:0,revision:0,start:frequency==='monthly'?month:1,end:12,id:crypto.randomUUID(),deleted:false})}><Plus/>添加{labels[frequency]}开支</Button></div>
+      {hidden?<p>显示金额后可以编辑固定开支。</p>:<div className="actions"><Button onClick={()=>setEditing({frequency,year,name:'',amount:0,revision:0,start:frequency==='monthly'?month:1,end:12,id:crypto.randomUUID(),deleted:false})}><Plus/>添加{labels[frequency]}开支</Button></div>}
     </Modal>}
     {editing&&<Editor item={editing} month={month} save={save} close={()=>setEditing(null)}/>}
   </section>

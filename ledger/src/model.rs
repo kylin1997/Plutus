@@ -80,6 +80,8 @@ pub(crate) enum Change {
         checked: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
         settlement: Option<Settlement>,
+        #[serde(skip_serializing)]
+        history: Option<Vec<crate::transfer::HistoricalBalance>>,
     },
     Expense {
         expense: Expense,
@@ -95,15 +97,14 @@ pub(crate) fn valid_id(id: &str) -> bool {
 
 const MAX_AMOUNT: i64 = 999_999_999_999;
 
-fn valid_amount(value: i64) -> bool {
+pub(crate) fn valid_amount(value: i64) -> bool {
     (0..=MAX_AMOUNT).contains(&value)
 }
 
-fn valid_name(name: &str) -> bool {
+pub(crate) fn valid_name(name: &str) -> bool {
     !name.trim().is_empty() && name.len() <= 1024 && !name.contains('\0')
 }
 
-// Multiplying two 18-digit significands and converting to cents fits i128.
 fn decimal(input: &str) -> Result<(i128, i128)> {
     let (whole, fraction) = input.split_once('.').unwrap_or((input, ""));
     ensure!(

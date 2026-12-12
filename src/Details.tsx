@@ -206,8 +206,7 @@ function HoldingEditor({ holding, update, remove }: {
 }
 
 type Draft = { revision: number; cash: string; holdings: Holding[] }
-// Drafts survive navigation within this session, outside the ledger and outbox.
-const drafts = new Map<string, Draft>()
+const sessionDrafts = new Map<string, Draft>()
 
 function newHolding(subtype: string): Holding {
   return { id: crypto.randomUUID(), subtype, code:'', name:'', quantity:'', cost_price:null, current_price:'' }
@@ -219,7 +218,7 @@ function PortfolioEditor({ account, save, close, action }: EditProps & {
   action: PortfolioAction
 }) {
   const switching = account.mode === 'simple'
-  const current = switching ? drafts.get(account.id) : undefined
+  const current = switching ? sessionDrafts.get(account.id) : undefined
   const [cash, setCash] = useState(current?.cash ?? (account.cash === null ? '' : inputMoney(account.cash)))
   const [holdings, setHoldings] = useState(() => {
     if (current) return current.holdings
@@ -256,13 +255,13 @@ function PortfolioEditor({ account, save, close, action }: EditProps & {
     setConfirmed(false)
   }
   function saveDraft() {
-    drafts.set(account.id, {holdings, cash, revision: current?.revision ?? account.revision})
+    sessionDrafts.set(account.id, {holdings, cash, revision: current?.revision ?? account.revision})
     close()
   }
   return <Modal title={title} onClose={close}>
     <DetailForm submit={submit} change={change} close={close} save={async changes => {
       await save(changes)
-      drafts.delete(account.id)
+      sessionDrafts.delete(account.id)
     }} error={cash && !holdings.some(h => !h.name || !h.quantity || !h.current_price) ? result.error : undefined}>
       {switching && <span className="muted">暂存草稿仅在本次运行中保留。确认切换后更新账户总额。</span>}
       <Field label="可用现金（元）">
@@ -300,11 +299,11 @@ function Investment({ account, save, hidden, autoAdd }: Props) {
   const detail = account.mode === 'detail'
   const editable = !hidden && !account.archived
   const [action, setAction] = useState<PortfolioAction | null>(autoAdd && detail ? {kind:'add'} : null)
-  const [hasDraft, setHasDraft] = useState(() => drafts.has(account.id))
+  const [hasDraft, setHasDraft] = useState(() => sessionDrafts.has(account.id))
   const totals = holdingTotals(account.holdings)
   function close() {
     setAction(null)
-    setHasDraft(drafts.has(account.id))
+    setHasDraft(sessionDrafts.has(account.id))
   }
   return <section className="dt-details">
     {detail && <>
@@ -336,7 +335,7 @@ function Investment({ account, save, hidden, autoAdd }: Props) {
         <Button variant="ghost" onClick={() => setAction({kind:'simple'})}>切换至简易模式</Button>
       </> : <>
         <Button variant="outline" onClick={() => setAction({kind:'add'})}>{hasDraft ? '继续编辑草稿' : '切换至明细模式'}</Button>
-        {hasDraft && <Button variant="ghost" onClick={() => {drafts.delete(account.id); setHasDraft(false)}}>放弃草稿</Button>}
+        {hasDraft && <Button variant="ghost" onClick={() => {sessionDrafts.delete(account.id); setHasDraft(false)}}>放弃草稿</Button>}
       </>}
     </div>}
     {editable && action && (action.kind === 'simple' ?

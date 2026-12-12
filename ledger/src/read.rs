@@ -96,10 +96,13 @@ pub(crate) fn snapshot(db: &Connection) -> rusqlite::Result<Value> {
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let history = db.prepare(
         "SELECT b.id,b.account_id,coalesce(c.name,a.name),b.before_minor,b.after_minor,b.recorded_at,
-          coalesce(b.note,b.kind)
+          coalesce(b.note,b.kind), b.kind, b.checked, json_extract(c.details_json,'$.settlement'), b.rowid AS seq
          FROM balance_change b JOIN account a ON a.id=b.account_id
          LEFT JOIN account_change c ON c.account_id=b.account_id AND c.operation_id=b.operation_id
-         WHERE b.state<>'superseded' ORDER BY b.recorded_at DESC,b.rowid DESC"
+         WHERE b.state<>'superseded'
+         UNION ALL
+         SELECT id,account_id,name,before_minor,after_minor,recorded_at,note,kind,checked,settlement,rowid FROM import_history
+         ORDER BY 6 DESC,seq DESC"
     )?.query_map([],|row| Ok(json!({
         "id":row.get::<_,String>(0)?,
         "account_id":row.get::<_,String>(1)?,
@@ -108,6 +111,9 @@ pub(crate) fn snapshot(db: &Connection) -> rusqlite::Result<Value> {
         "after":row.get::<_,i64>(4)?,
         "at":row.get::<_,String>(5)?,
         "reason":row.get::<_,String>(6)?,
+        "kind":row.get::<_,String>(7)?,
+        "checked":row.get::<_,bool>(8)?,
+        "settlement":crate::transfer::settlement(row.get(9)?)?,
     })))?.collect::<rusqlite::Result<Vec<_>>>()?;
     let pending:i64 = db.query_row(
         "SELECT count(*) FROM local_operation WHERE state IN ('pending','sending','failed','conflict')",

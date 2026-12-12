@@ -1,6 +1,3 @@
-//! One CloudKit head per aggregate. Sequence numbers are scoped to each head.
-//! The private zone also contains immutable operation receipts, so every device
-//! can rebuild its history after a cursor reset without replaying a balance delta.
 use anyhow::{anyhow, ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};

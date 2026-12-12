@@ -2,7 +2,6 @@ import { useId, useLayoutEffect, useRef, type ComponentProps, type ReactNode } f
 import { cva, type VariantProps } from 'class-variance-authority'
 import { X } from 'lucide-react'
 
-// shadcn/ui Button variants with Plutus' native control sizes.
 const variants = cva('btn', {
   variants: {variant:{default:'primary',outline:'outline',ghost:'ghost',destructive:'destructive'}},
   defaultVariants:{variant:'default'}

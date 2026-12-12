@@ -10,15 +10,19 @@
 
 ![iPhone：总览、五步建账、投资](design/iphone-core.png)
 
-![iPhone：现金流、保单、用途](design/iphone-planning.png)
+![iPhone：规划、现金流、保单](design/iphone-planning.png)
 
-![Mac 总览](design/10-mac-overview.png)
+![Mac 总览](design/17-mac-overview-first-screen.png)
 
 ![Mac 资产分栏](design/11-mac-assets.png)
 
-[全部截图与说明](design/README.md)
+[储蓄卡明细](design/24-iphone-savings.png) · [投资管理](design/21-mac-investment.png) · [黄金持仓](design/23-iphone-gold.png) · [全部截图](design/README.md)
 
 ## 交互与需求
+
+[添加账户](design/README.md#添加账户)时，先选现金与存款、投资、固定资产、应收或负债，再选[账户类型](Plutus-需求草案.md#4-建账与余额)。
+
+储蓄卡可分别维护活期和多笔定期。投资账户可选简易或明细模式。[投资管理](Plutus-需求草案.md#5-投资口径)可查看股票、基金、黄金等持仓的成本、市值和盈亏。
 
 Mac 评审可直接查看[最新总览截图](design/17-mac-overview-first-screen.png)和[固定开支明细](design/18-mac-fixed-expenses.png)，也可下载 [Mac 交互原型](Plutus-Mac现状分析原型.html)后在浏览器打开。原型默认显示总览，侧栏可进入现状分析。
 
@@ -32,10 +36,10 @@ Mac 评审可直接查看[最新总览截图](design/17-mac-overview-first-scree
 
 界面方向已由用户确认（2026-12-01）。
 
-Mac 总览先展示净资产、总资产和总负债，再并排显示资产构成与负债构成。资金用途和未分配金额单列。固定开支按月付、年付分别汇总，可从首页进入各自的明细。[Mac 评审回归](Plutus-功能与验收.md#mac-评审回归)
+Mac 总览先展示净资产、总资产和总负债，再并排显示资产构成与负债构成。固定开支按月付、年付分别汇总，可从首页进入各自的明细。[Mac 评审回归](Plutus-功能与验收.md#mac-评审回归)
 
 ## 当前验证状态
 
-v3 原型已渲染 12 个页面的两种布局，并检查新增账户、更新余额、离线显示、分配校验和冲突选择。Tauri 实现等设计评审后开始。双平台运行、CloudKit 权限及自动同步、签名版 CLI 读取属于后续验证。
+v3 原型已在 iPhone 和 Mac 两种布局检查新增账户、更新余额、离线显示和冲突选择。Tauri 实现等设计评审后开始。双平台运行、CloudKit 权限及自动同步、签名版 CLI 读取属于后续验证。
 
 现有 SwiftUI 草稿和 Python CLI 是早期工程材料。新方案继续使用已定义的 schema、金额口径和 CLI 接口。pstack 阶段依赖与验证证据列在 [开发计划](Plutus-开发计划.md)。

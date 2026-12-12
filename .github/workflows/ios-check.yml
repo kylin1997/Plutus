@@ -1,0 +1,28 @@
+name: Plutus iOS simulator verification
+on:
+  push:
+    branches: [feature/plutus-ledger]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - name: Compile the iPhone application and CloudKit bridge
+        run: |
+          npm ci
+          npm run build
+          rustup target add aarch64-apple-ios-sim aarch64-apple-ios
+          npm run tauri -- ios init --ci
+          cargo check --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-ios-sim --lib --features cloudkit

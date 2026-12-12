@@ -1,0 +1,30 @@
+.dt-details, .dt-form, .dt-item {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dt-details { margin: 16px 0; }
+.dt-details .muted, .dt-form .muted { font-size: 12px; }
+.dt-form [role="alert"], .dt-due { color: #a94331; margin: 0; font-size: 13px; }
+.dt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dt-grid > *, .dt-grid input, .dt-grid select { min-width: 0; max-width: 100%; }
+.dt-summary, .dt-row, .dt-actions, .dt-check { display: flex; gap: 8px; align-items: center; }
+.dt-summary, .dt-row, .dt-actions { flex-wrap: wrap; }
+.dt-summary, .dt-row { justify-content: space-between; }
+.dt-summary {
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #edf4f5;
+  color: #265452;
+  font-size: 16px;
+}
+.dt-money { display: grid; gap: 4px; }
+.dt-money small { font-size: 12px; font-weight: 400; }
+.dt-item { margin: 0; border: 1px solid #e1e5ea; padding: 12px; border-radius: 12px; gap: 8px; }
+.dt-check { font-size: 13px; }
+.dt-check input[type="checkbox"] { width: 16px; height: 16px; flex: none; padding: 0; }
+@media (max-width: 400px) {
+  .dt-grid { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,47 @@
+name: Plutus Mac verification and package
+on:
+  push:
+    branches: [feature/plutus-ledger]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plutus-mac-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '14.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check Apple toolchain
+        run: |
+          xcodebuild -version
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          xcrun --sdk macosx --show-sdk-version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: universal-mac-v1
+          workspaces: |
+            ledger
+            src-tauri
+          cache-on-failure: true
+      - name: Install locked frontend and browser
+        run: |
+          npm ci
+          npx playwright install chromium
+      - name: Verify ledger, browser workflows, Apple bridge and build Mac package
+        run: bash scripts/package-mac.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Plutus-Mac-universal
+          path: |
+            release/*.dmg
+            release/*.sha256
+          if-no-files-found: error

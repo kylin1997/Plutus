@@ -1,0 +1,28 @@
+[package]
+name = "plutus-app"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "plutus_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[features]
+cloudkit = ["plutus-ledger/cloudkit"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+plutus-ledger = { path = "../ledger" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde_json = "1"
+tempfile = "3"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-single-instance = "2"
+
+[profile.release]
+strip = "debuginfo"

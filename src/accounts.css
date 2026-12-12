@@ -1,0 +1,180 @@
+.account-page {
+  --account-ink: #25262b;
+  --account-muted: #667081;
+  --account-line: #e4e7ec;
+  --account-tint: #f3f0f9;
+  color: var(--account-ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.account-page [data-category="liquid"] { --accent-account: #aa653e; }
+.account-page [data-category="investment"] { --accent-account: #7962a5; }
+.account-page [data-category="fixed_asset"] { --accent-account: #477c8a; }
+.account-page [data-category="receivable"] { --accent-account: #62779e; }
+.account-page [data-category="liability"] { --accent-account: #6a6e7a; }
+.account-header, .account-review-row, .account-wizard, .account-fields,
+.account-group header, .account-group > .muted, .account-templates > button,
+.account-history, .account-data > div, .account-summary > div, .account-submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.account-header { margin-bottom: 22px; flex-wrap: wrap; }
+.account-header h1 { margin: 0; }
+.account-columns {
+  display: grid;
+  grid-template-columns: 1.08fr minmax(310px, 1fr);
+  gap: clamp(16px,2vw,28px);
+  align-items: start;
+}
+.account-directory, .account-inspector, .account-templates, .account-review-row button { min-width: 0; }
+.account-search { display: flex; position: relative; align-items: center; }
+.account-search svg { position: absolute; left: 14px; color: var(--account-muted); pointer-events: none; }
+.account-search input { padding-left: 40px; width: 100%; border-color: transparent; background: #f5f6f8; }
+.account-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.account-chips button, .account-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #545e6e;
+  font-size: 12px;
+  background: #f5f6f8;
+  border-radius: 19px;
+  padding: 9px 10px;
+  border: none;
+}
+.account-chips button[aria-pressed="true"], .account-steps [aria-current] {
+  color: #554470;
+  background: #eeeaf6;
+  font-weight: 600;
+}
+.account-grouping { display: flex; justify-content: end; margin: 4px 0 16px; }
+.account-grouping button, .account-menu, .account-back, .account-pick,
+.account-review-row > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.account-grouping button, .account-back { font-size: 12px; color: var(--account-muted); padding: 8px 2px; }
+.account-grouping button:hover, .account-menu:hover { color: #036da9; }
+.account-set + .account-set { margin-top: 20px; }
+.account-group { padding: 8px 0; font-size: 13px; }
+.account-group[data-category] header > strong:first-child { border-left: 5px solid var(--accent-account); padding-left: 9px; }
+.account-group small, .account-group > .muted { font-size: 12px; color: var(--account-muted); }
+.account-group > .muted { margin: 12px 0 6px; flex-wrap: wrap; }
+.account-row {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--account-line);
+  gap: 4px;
+  padding-left: 8px;
+}
+.account-row:is(:hover,:focus-within), .account-review-row > button:first-child:hover {
+  background: #f7f8fa;
+  border-radius: 11px;
+}
+.account-row.account-selected { background: var(--account-tint); border-radius: 11px; border-bottom-color: transparent; }
+.account-pick { flex: 1; min-width: 0; padding: 15px 0; gap: 9px; }
+.account-icon, .account-category {
+  color: var(--accent-account);
+  background: color-mix(in srgb, var(--accent-account) 12%, white);
+}
+.account-icon { display: grid; place-items: center; width: 35px; height: 40px; border-radius: 11px; flex: none; }
+.account-row-amount { text-align: right; margin-left: auto; flex-shrink: 0; max-width: 54%; }
+.account-row-amount strong { font-size: 16px; }
+.account-row small, .account-history small, .account-review-row small {
+  display: block;
+  margin-top: 5px;
+  color: var(--account-muted);
+  font-size: 12px;
+}
+.account-menu { padding: 0 6px; color: #697787; }
+.account-quick { color: white; background: #087bc1; min-width: 42px; border-radius: 8px; }
+.account-inspector, .account-placeholder {
+  background: #f9fafc;
+  border: 1px solid var(--account-line);
+  padding: clamp(14px,1.8vw,24px);
+  border-radius: 20px;
+  position: sticky;
+  top: 8px;
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+}
+.account-back { display: none; }
+.account-inspector h2 { margin: 18px 0 10px; font-size: 20px; }
+.account-total { display: block; font-size: clamp(26px,3vw,34px); font-weight: 630; letter-spacing: -1px; margin: 0 0 10px; }
+.account-inspector > .actions { display: flex; gap: 7px; flex-wrap: wrap; margin: 20px 0; }
+.account-inspector > .actions button { font-size: 13px; }
+.account-data { margin-block: 18px 24px; }
+.account-history, .account-data > div { padding: 14px 0; border-bottom: 1px solid var(--account-line); font-size: 13px; }
+.account-history .num, .account-data dd { text-align: right; margin: 0; max-width: 58%; }
+.account-data dt { color: var(--account-muted); }
+.account-empty { color: var(--account-muted); text-align: center; padding: 40px 16px; }
+.account-form, .account-steps, .account-templates { display: grid; gap: 16px; }
+.account-fields { align-items: stretch; }
+.account-fields > * { flex: 1 1 0; min-width: 0; }
+.account-form :is(input:not([type=checkbox]),select) { width: 100%; }
+.account-form input.account-amount-input { font-size: 22px; }
+.account-form input[type=checkbox] { width: 18px; height: 18px; margin: 0; }
+.account-submit { flex-wrap: wrap-reverse; }
+.account-submit button { flex: 1 0 auto; }
+.account-error { color: #ad3c2f; }
+.account-summary { padding: 12px 15px; border-radius: 12px; background: #f5f7f9; line-height: 2; }
+.account-correct { display: flex; align-items: center; gap: 8px; }
+.account-wizard { align-items: start; gap: 24px; }
+.account-steps { width: 178px; flex: none; gap: 9px; }
+.account-steps button {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 17px;
+  color: var(--account-ink);
+  background: #f6f7fa;
+}
+.account-steps button[aria-current] { border-color: #c6bdd9; }
+.account-steps small { color: var(--account-muted); font-weight: 400; }
+.account-templates { flex: 1; }
+.account-templates > p { margin: 0; line-height: 1.65; color: var(--account-muted); }
+.account-templates > button {
+  min-height: 64px;
+  padding: 12px 19px;
+  border: 1px dashed #cdd3dc;
+  border-radius: 14px;
+  color: var(--account-ink);
+  background: #fff;
+  font-size: 16px;
+}
+.account-templates > button:hover { background: #f4f8fc; border-color: #087bc1; }
+.account-templates > .actions { display: flex; flex-wrap: wrap; justify-content: end; gap: 8px; }
+.account-review-row { padding: 9px 0; border-bottom: 1px solid var(--account-line); }
+.account-review-row > button:first-child { flex: 1; padding: 10px; justify-content: space-between; }
+.account-review-row > small { min-width: 42px; margin: 0; }
+@media (max-width: 760px) {
+  .account-header { margin-bottom: 15px; }
+  .account-header h1 { font-size: 22px; }
+  .account-header .actions { display: flex; gap: 6px; }
+  .account-header .actions button { padding-inline: 9px; font-size: 13px; }
+  .account-columns, .account-wizard { display: block; }
+  .account-inspector, .account-placeholder { display: none; }
+  .account-detail-open .account-directory, .account-detail-open .account-header { display: none; }
+  .account-detail-open .account-inspector { display: block; position: static; max-height: none; border: 0; overflow: visible; padding: 0; background: transparent; }
+  .account-back { display: flex; font-size: 14px; margin-bottom: 12px; min-height: 44px; }
+  .account-pick { gap: 6px; }
+  .account-row:not(:focus-within) { background: transparent; border-bottom-color: var(--account-line); }
+  .account-steps { display: flex; width: 100%; overflow-x: auto; padding-bottom: 12px; margin-bottom: 10px; }
+  .account-steps button { flex: none; padding: 13px; }
+  .account-templates > button { min-height: 56px; }
+  .account-review-row { gap: 6px; }
+  .account-review-row > button:first-child { padding-inline: 2px; }
+  .account-menu { min-width: 36px; justify-content: center; }
+  .account-fields { flex-direction: column; }
+  .account-form :is(input:not([type=checkbox]),select) { font-size: 16px; }
+}

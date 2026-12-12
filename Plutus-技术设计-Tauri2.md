@@ -1,6 +1,19 @@
 # Plutus 技术设计 | Tauri 2
 
-更新于 2026-12-03。状态为设计评审，等待开始实现。
+更新于 2026-12-07。以下是设计边界，Tauri 2 构建和 Apple 实机接入待验证。
+
+## 状态归属
+
+```mermaid
+flowchart LR
+    UI["React 界面与表单草稿"] -->|Tauri 业务命令| APP["Rust 应用与领域层"]
+    APP -->|唯一写入者| DB["本机 SQLite<br/>当前账本、确认视图、历史、待同步队列"]
+    APP <-->|提交与增量变更| BRIDGE["Apple CloudKit 适配器"]
+    BRIDGE <-->|业务记录| CK["iCloud 私有记录区"]
+    DB -->|一致快照| CLI["Mac 只读 CLI"]
+```
+
+图中的 SQLite 属于一台设备，iPhone 与 Mac 各有一份。CLI 复用 Rust 查询和计算规则；若签名后的容器限制访问，则查询 App 发布的 SQLite 快照。发布给 CLI 的快照也由 App 生成。
 
 ## 技术选型
 
@@ -30,13 +43,23 @@
 
 React 通过 Tauri invoke 调用 Rust 的业务命令。Rust 返回已保存视图，数据变化事件只通知前端重新查询。React 管当前路由、表单草稿、筛选和显示状态。Rust 持有账本及其写入队列，每次保存原子提交余额、事件和待同步操作。Rust 内用整数分，跨 IPC 与 CLI 的金额用十进制字符串。
 
-这里也考虑过 React 直接调用 SQL 插件或 CloudKit 桥接。按业务命令调用 Rust 可以让余额校验、历史和待同步操作共享一笔事务。苹果平台适配器负责系统 API，CLI 可在应用退出后复用查询。
+| 模块 | 管理的数据或职责 |
+| --- | --- |
+| 领域与查询 | 账户类型、资金用途、估值、报表、分配校验。界面和 CLI 共用计算入口 |
+| 本机账本 | 稳定实体 ID、SQLite 事务、本机修订号、工作与确认视图 |
+| 同步服务 | 操作 ID、按实体排序、重试、确认回执、冲突候选、按账本保存拉取游标 |
+| Apple 适配器 | iCloud 账户状态、CloudKit 记录系统字段、条件提交和拉取接口 |
+| React 页面 | 草稿、筛选、选中账户、导航、键盘和手势；写入结果以后端回执为准 |
+
+按业务命令调用 Rust，确保余额校验、历史和待同步操作共享一笔事务。查询与领域规则独立于 Tauri UI 和 Apple 适配器，以便 CLI 在 App 退出后复用。资产类型与资金用途是两种视图，现金流计划有独立的数据来源。[领域模型与计算](Plutus-数据模型.md)
 
 | 计划接口 | 输入与结果 |
 | --- | --- |
 | `get_overview`、`list_accounts`、`get_history` | 查询条件与 `working\|confirmed` 视图；返回账户、历史和同步状态 |
 | `create_account`、`record_balance` | 指定操作 ID，更新时带账户 ID、预期本机修订号和余额分；返回已保存账户或明确错误 |
 | `get_sync_status`、`request_sync`、`resolve_conflict` | 查询状态、触发一次检查、带账户 ID 和已核对的本机修订号及云端版本提交冲突选择 |
+
+一次本机写入以操作 ID 去重。写入校验失败时，UI 保留草稿。事务成功后，UI 可立即显示本机余额与待同步状态。iCloud 确认后，Rust 在同一事务更新操作状态、确认投影和版本，再通知界面刷新。写入与回执的完整分支见 [同步与冲突](Plutus-同步与冲突.md)。
 
 Mac 用 Tauri 单实例插件唤起现有窗口。Rust 仍为同一账本路径持有进程锁和一个写入连接，防止第二个写入者；CLI 可以并发只读。iOS 由 Rust 在进程内统一接管账本写入。两端都以 CloudKit 版本校验处理跨设备并发。单实例插件的适用范围见 [Tauri Single Instance](https://v2.tauri.app/plugin/single-instance/)。
 
@@ -54,10 +77,10 @@ Mac 用 Tauri 单实例插件唤起现有窗口。Rust 仍为同一账本路径�
 
 保留 `plutus accounts|summary|history|sync-status --json` 等公开命令和退出码。CLI 无需 App 常驻或网络。Mac 开发版先验证相同用户进程在 App 运行和退出时均可只读打开实际账本。CLI 使用只读 SQLite 连接及一致事务，读取工作或已确认视图。
 
-分发验证使用最终签名配置。若应用容器会阻止外部 CLI 打开数据库，改用用户在 App 中授权的本地目录。App 在提交后以原子替换发布面向查询的 SQLite 一致快照。快照仅含 CLI 查询所需数据，按当前用户权限写入。CLI 返回快照时间和同步状态。账本保存在应用目录，CloudKit 继续同步业务记录。参见 [CLI 接口](Plutus-CLI接口.md)、[Tauri App Store 签名配置](https://v2.tauri.app/distribute/app-store/)。
+分发验证使用最终签名配置。若应用容器会阻止外部 CLI 打开数据库，改用用户在 App 中授权的本地目录。App 在提交后以原子替换发布面向查询的 SQLite 一致快照。快照仅含 CLI 查询所需数据，按当前用户权限写入。CLI 返回快照生成时间、读取时间和同步状态，让 agent 在 App 退出后也能判断数据新鲜度。账本保存在应用目录，CloudKit 继续同步业务记录。参见 [CLI 接口](Plutus-CLI接口.md)、[Tauri App Store 签名配置](https://v2.tauri.app/distribute/app-store/)。
 
 ## 复用与验证
 
-继续使用 v3 作为界面规格，使用现有 SQLite schema、财务规则、CLI 输出和回归用例作为新实现的对照。既有 SwiftUI 工程保留为早期技术草稿。先验证 Tauri 在 iPhone 与 Mac 的运行、同一 iCloud 容器双端互读、签名版 CLI 的读权限，再延伸到完整首版。
+以当前界面方案为规格，以 HTML 原型和截图为交互参考。现有 SQLite schema、CLI 输出与回归用例用于对照。SwiftUI 工程和 Python CLI 是早期验证材料。先验证 Tauri 在 iPhone 与 Mac 的运行、同一 iCloud 容器双端互读、签名版 CLI 的读权限。
 
-首版仍交付资产余额、投资收益、年度现金流、保单、用途账户、分析、同步和 CLI，规划顺序见 [开发计划](Plutus-开发计划.md)。
+第一阶段先建立查看资产负债和核对余额所需的账本基础。投资分析与家庭财务计划依次迭代，详见 [开发计划](Plutus-开发计划.md)。

@@ -97,6 +97,8 @@
 .inv-screen{container-type:inline-size}
 .inv-screen .header .secondary{font-size:13px;padding:8px 14px;min-height:36px}
 .inv-screen .header .secondary svg{width:16px;height:16px}
+.asset-layout .subnav{margin-bottom:4px;flex-wrap:wrap;gap:5px}
+.asset-layout .subnav .chip{padding-inline:9px}
 .inv-screen .subnav{margin-bottom:12px}
 .inv-summary{padding:20px 22px;display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px;background:#eaf5fc;color:#294f68;border-radius:18px}
 .inv-summary small{font-size:11px;color:#4d6d82}
@@ -185,7 +187,7 @@ const cats=[
   {id:'receivable',name:'应收',color:'#62779e',tint:'#ecf0f8',icon:'people',templates:['应收款'],help:'已经属于你、尚未收回的钱。收回时分别核对这个账户与收款账户的余额。'},
   {id:'liability',name:'负债',color:'#6a6e7a',tint:'#f0f1f4',icon:'card',templates:['信用卡','贷款','应付款','其它'],help:'记录当前还欠多少，输入正数。Plutus 会在计算净资产时扣除负债。'}
 ];
-const data={accounts:[{id:'a1',name:'招商银行',subtype:'储蓄卡',cat:'liquid',balance:86000},{id:'a2',name:'支付宝',subtype:'网络帐户',cat:'liquid',balance:22000},{id:'a3',name:'微信',subtype:'网络帐户',cat:'liquid',balance:8000},{id:'a4',name:'现金',subtype:'其它',cat:'liquid',balance:12000},{id:'a5',name:'自住房',subtype:'房产',cat:'fixed_asset',balance:1680000},{id:'a6',name:'家庭汽车',subtype:'汽车',cat:'fixed_asset',balance:120000},{id:'a7',name:'综合投资账户',institution:'示例证券',subtype:'其它投资',cat:'investment',balance:188000,profit:28000,since:'2025-01-01',group:'长期投资'},{id:'a8',name:'稳健基金',subtype:'基金',mode:'simple',cat:'investment',balance:142000,profit:2000,since:'2026-01-01',group:'稳健配置',rate:3.1},{id:'a9',name:'借出款',subtype:'应收款',cat:'receivable',balance:100000},{id:'a10',name:'住房贷款',subtype:'贷款',cat:'liability',balance:650000},{id:'a11',name:'招商信用卡',subtype:'信用卡',cat:'liability',balance:30000}],plans:[{id:'c1',year:2026,name:'工资酬劳',kind:'income',amount:30000,freq:'monthly',start:1,end:12},{id:'c2',year:2026,name:'年终奖金',kind:'income',amount:60000,freq:'once',start:12,end:12},{id:'c3',year:2026,name:'日常花销',kind:'stable',amount:9000,freq:'monthly',start:1,end:12},{id:'c4',year:2026,name:'房屋还款',kind:'stable',amount:6000,freq:'monthly',start:1,end:12},{id:'c5',year:2026,name:'家庭保费',kind:'stable',amount:16000,freq:'annual',start:1,end:12,note:'示例手工汇总；关联单张保单前移除此项避免重复'},{id:'c6',year:2026,name:'旅行与度假',kind:'flexible',amount:30000,freq:'annual',start:1,end:12},{id:'c7',year:2026,name:'兴趣与生活',kind:'flexible',amount:5000,freq:'monthly',start:1,end:12}],policies:[{id:'p1',name:'长期医疗保险',type:'医疗',company:'示例保险公司',insured:'本人',coverage:2000000,premium:4800,due:'2026-12-18',status:'有效'},{id:'p2',name:'综合意外保险',type:'意外',company:'示例保险公司',insured:'本人',coverage:500000,premium:1200,due:'2027-01-10',status:'有效'},{id:'p3',name:'定期寿险',type:'寿险',company:'示例保险公司',insured:'本人',coverage:1000000,premium:10000,due:'2027-03-20',status:'有效'}],history:[{account:'a7',name:'综合投资账户',type:'更新余额',before:178000,after:188000,date:'2026-12-01 09:28'},{account:'a1',name:'招商银行',type:'更新余额',before:84000,after:86000,date:'2026-12-01 09:26'},{account:'a10',name:'住房贷款',type:'更新余额',before:652000,after:650000,date:'2026-12-01 09:24'}]};
+const data={accounts:[{id:'a1',name:'招商银行',institution:'招商银行',subtype:'储蓄卡',cat:'liquid',balance:86000},{id:'a2',name:'支付宝',subtype:'网络帐户',cat:'liquid',balance:22000},{id:'a3',name:'微信',subtype:'网络帐户',cat:'liquid',balance:8000},{id:'a4',name:'现金',subtype:'其它',cat:'liquid',balance:12000},{id:'a5',name:'自住房',subtype:'房产',cat:'fixed_asset',balance:1680000},{id:'a6',name:'家庭汽车',subtype:'汽车',cat:'fixed_asset',balance:120000},{id:'a7',name:'综合投资账户',institution:'示例证券',subtype:'其它投资',cat:'investment',balance:188000,profit:28000,since:'2025-01-01',group:'长期投资'},{id:'a8',name:'稳健基金',institution:'招商银行',subtype:'基金',mode:'simple',cat:'investment',balance:142000,profit:2000,since:'2026-01-01',group:'稳健配置',rate:3.1},{id:'a9',name:'借出款',subtype:'应收款',cat:'receivable',balance:100000},{id:'a10',name:'住房贷款',subtype:'贷款',cat:'liability',balance:650000},{id:'a11',name:'招商信用卡',institution:'招商银行',subtype:'信用卡',cat:'liability',balance:30000}],plans:[{id:'c1',year:2026,name:'工资酬劳',kind:'income',amount:30000,freq:'monthly',start:1,end:12},{id:'c2',year:2026,name:'年终奖金',kind:'income',amount:60000,freq:'once',start:12,end:12},{id:'c3',year:2026,name:'日常花销',kind:'stable',amount:9000,freq:'monthly',start:1,end:12},{id:'c4',year:2026,name:'房屋还款',kind:'stable',amount:6000,freq:'monthly',start:1,end:12},{id:'c5',year:2026,name:'家庭保费',kind:'stable',amount:16000,freq:'annual',start:1,end:12,note:'示例手工汇总；关联单张保单前移除此项避免重复'},{id:'c6',year:2026,name:'旅行与度假',kind:'flexible',amount:30000,freq:'annual',start:1,end:12},{id:'c7',year:2026,name:'兴趣与生活',kind:'flexible',amount:5000,freq:'monthly',start:1,end:12}],policies:[{id:'p1',name:'长期医疗保险',type:'医疗',company:'示例保险公司',insured:'本人',coverage:2000000,premium:4800,due:'2026-12-18',status:'有效'},{id:'p2',name:'综合意外保险',type:'意外',company:'示例保险公司',insured:'本人',coverage:500000,premium:1200,due:'2027-01-10',status:'有效'},{id:'p3',name:'定期寿险',type:'寿险',company:'示例保险公司',insured:'本人',coverage:1000000,premium:10000,due:'2027-03-20',status:'有效'}],history:[{account:'a7',name:'综合投资账户',type:'更新余额',before:178000,after:188000,date:'2026-12-01 09:28'},{account:'a1',name:'招商银行',type:'更新余额',before:84000,after:86000,date:'2026-12-01 09:26'},{account:'a10',name:'住房贷款',type:'更新余额',before:652000,after:650000,date:'2026-12-01 09:24'}]};
 const state={page:'overview',mode:'phone',scenario:'normal',hidden:false,step:0,filter:'all',query:'',selected:'a1',cashTab:'income',year:2026,investGroup:'全部',analysis:'trend',period:'6个月',point:5,excludeFixed:false,modal:null,versionTested:false,refreshAt:'09:30',policyFilter:'全部',wizardAdded:0};
 const $=s=>document.querySelector(s);const money=(v,dec=0)=>state.hidden?'••••':Number(v).toLocaleString('zh-CN',{minimumFractionDigits:dec,maximumFractionDigits:dec});const signedMoney=v=>state.hidden?'••••':(v>0?'+':'')+money(v);const m=(v,dec=0)=>`<span class="num">${money(v,dec)}</span>`;const sum=a=>a.reduce((t,v)=>t+v,0);const cat=id=>cats.find(c=>c.id===id);const style=c=>`--cat:${c.color};--tint:${c.tint}`;const active=()=>data.accounts.filter(a=>!a.archived);const total=c=>sum(active().filter(a=>a.cat===c).map(a=>a.balance));const assets=()=>sum(active().filter(a=>a.cat!=='liability').map(a=>a.balance));const debt=()=>total('liability');const net=()=>assets()-debt();const account=id=>data.accounts.find(a=>a.id===id);const annual=p=>Math.round(p.amount*(p.freq==='monthly'?p.end-p.start+1:1)*100)/100;const plans=()=>data.plans.filter(p=>p.year===state.year);const income=()=>sum(plans().filter(p=>p.kind==='income').map(annual));const expenses=()=>sum(plans().filter(p=>p.kind!=='income').map(annual));
 const depositToday='2026-12-01';
@@ -224,7 +226,7 @@ function showDeposit(a,d){
   showSheet(esc(d.name),`<div class="dep-heading"><span>定期本金（元）</span>${a.archived?'':depositButton(a,d,'编辑','edit','text-btn')}</div>
     <div class="mid-amount num">${money(d.principal,2)}</div>${details}
     <p class="info-note">预计利息不计入余额。请按银行实际入账情况确认取回或转存。</p>`,
-    {sub:esc(a.name)+' · '+depositDue(d),footer:a.archived?'':`<div class="two-grid">${depositButton(a,d,'取回到活期','withdraw','secondary')}${depositButton(a,d,'确认转存','roll','primary')}</div>`});
+    {sub:esc(a.name)+' · '+depositDue(d),footer:a.archived?'':`<div class="two-grid">${depositButton(a,d,'支取到活期','withdraw','secondary')}${depositButton(a,d,'确认转存','roll','primary')}</div>`});
 }
 function editDeposit(a,d,op){
   const roll=op==='roll', withdraw=op==='withdraw', edit=op==='edit';
@@ -239,16 +241,39 @@ function editDeposit(a,d,op){
     <small>未填预计利息时，按本金 × 年利率 × 存期天数 ÷ 365 估算，仅供核对。</small>
     <label class="check"><input type="checkbox" name="renew" ${d?.renew?'checked':''}>银行已设置自动转存</label>
     <label class="check"><input type="checkbox" name="remind" ${d?.remind===false?'':'checked'}>提前 7 天在总览提醒</label>`;
-  const top=withdraw||roll?`<p class="info-note">${esc(d.name)} · 本金 ${money(d.principal,2)} 元。请在银行已办理后确认。</p>${interest}${roll?payout:''}`
+  const top=withdraw||roll?`<p class="info-note">${esc(d.name)} · 本金 ${money(d.principal,2)} 元。${withdraw?'可提前或部分支取，':''}按银行实际结果填写。</p>
+    ${withdraw?field('本次支取本金（元）','withdrawn',d.principal,'required '+amount):''}${interest}${roll?payout:''}
+    <label class="check"><input type="checkbox" name="included">账本活期已包含此次到账款</label>
+    <p class="info-note" id="settlement-preview"></p>`
     :edit?'<p class="info-note">更正本金时，活期余额保持不变，账户总额随之调整。</p>':source;
-  showSheet(({add:'添加定期',edit:'编辑定期',withdraw:'取回到活期',roll:'确认转存'})[op],top+inputs,
-    {form:'dep-'+op,id:a.id,term:d?.id,sub:`${esc(a.name)} · 活期 ${money(demandBalance(a),2)} 元`,submit:withdraw?'确认取回':roll?'保存转存':'保存定期'});
+  showSheet(({add:'添加定期',edit:'编辑定期',withdraw:'支取到活期',roll:'确认转存'})[op],top+inputs,
+    {form:'dep-'+op,id:a.id,term:d?.id,sub:`${esc(a.name)} · 活期 ${money(demandBalance(a),2)} 元`,submit:withdraw?'确认支取':roll?'保存转存':'保存定期'});
+  if(!withdraw&&!roll)return;
+  const form=$('#edit-form');
+  function preview(){
+    const f=Object.fromEntries(new FormData(form));
+    form.elements.included.disabled=f.payout==='compound';
+    if(form.elements.included.disabled){form.elements.included.checked=false;delete f.included}
+    const out=$('#settlement-preview');
+    try{
+      const result=settlement(a,d,f,withdraw,parseAmount(f.interest||'0'));
+      out.textContent=`处理后活期 ${money(result.cash,2)} 元，定期 ${money(result.total-result.cash,2)} 元，卡内合计 ${money(result.total,2)} 元。`;
+    }catch(err){out.textContent=err.message}
+  }
+  form.addEventListener('input',preview);preview();
 }
 function handleSavingsAction(b){
   const {action:kind,id,term}=b.dataset;
   const a=account(id),d=a?.deposits?.find(row=>row.id===term);
   if(kind==='dep-view'&&d)showDeposit(a,d);
   else if(a&&!a.archived&&(d||kind==='dep-add'))editDeposit(a,d,kind.slice(4));
+}
+function settlement(a,d,f,withdraw,interest){
+  const amount=withdraw?parseAmount(f.withdrawn):0;
+  if(withdraw&&(amount<=0||amount>d.principal))throw Error('支取本金须大于 0 且不能超过存单本金');
+  const paid=f.payout==='compound'?0:amount+interest;
+  const cash=demandBalance(a)+(f.included?0:paid);
+  return {amount,cash,total:a.balance+interest-(f.included?paid:0)};
 }
 function saveSavings(kind,f,meta){
   const a=account(meta.id),before=a.balance,op=kind.slice(4);
@@ -257,7 +282,15 @@ function saveSavings(kind,f,meta){
   const remaining=(a.deposits||[]).filter(d=>d!==old);
   const interest=op==='roll'||op==='withdraw'?parseAmount(f.interest):0;
   let total=before;
-  if(op==='withdraw'||op==='roll')total+=interest;
+  let withdrawn=0;
+  if(op==='withdraw'||op==='roll'){
+    const result=settlement(a,old,f,op==='withdraw',interest);
+    total=result.total;
+    withdrawn=result.amount;
+    if(withdrawn&&withdrawn<old.principal){
+      remaining.push({...old,principal:Number((old.principal-withdrawn).toFixed(2)),estimate:null});
+    }
+  }
   if(op!=='withdraw'){
     const principal=op==='roll'?Number((old.principal+(f.payout==='compound'?interest:0)).toFixed(2)):parseAmount(f.principal);
     if(!f.name.trim()||principal<=0)throw Error('请填写存款名称和大于 0 的本金');
@@ -273,10 +306,10 @@ function saveSavings(kind,f,meta){
   }
   total=parseAmount(total.toFixed(2));
   if(termTotal({deposits:remaining})>total)throw Error('本卡活期余额不足，请核对本金和来源');
-  if(old)a.depositHistory=[{...old,operation:op,interest},...(a.depositHistory||[])];
+  if(old)a.depositHistory=[{...old,operation:op,interest,withdrawn,included:!!f.included},...(a.depositHistory||[])];
   a.deposits=remaining;
   a.balance=total;
-  log(a.name,({add:'添加定期',edit:'编辑定期',withdraw:'定期取回',roll:'定期转存'})[op],a.id,before,total);
+  log(a.name,({add:'添加定期',edit:'编辑定期',withdraw:withdrawn<old?.principal?'定期部分支取':'定期取回',roll:'定期转存'})[op],a.id,before,total);
 }
 
 function initInvestments(){
@@ -289,7 +322,7 @@ function initInvestments(){
   }
 }
 const invUnit=type=>({'贵金属':'克','股票':'股','基金':'份'}[type]||'单位');
-const invDecimal=n=>state.hidden?'••••':n.toLocaleString('zh-CN',{maximumFractionDigits:6});
+const invDecimal=n=>n==null?'—':state.hidden?'••••':n.toLocaleString('zh-CN',{maximumFractionDigits:6});
 const invGain=n=>n==null?'—':(n>0&&!state.hidden?'+':'')+overviewMoney(n);
 const invRate=(gain,cost)=>state.hidden?'••••':cost>0?(gain>0?'+':'')+(gain/cost*100).toFixed(2)+'%':'—';
 const invColor=n=>state.hidden||!n?'':n>0?'inv-up':'inv-down';
@@ -299,9 +332,11 @@ function invAmount(qty,price){
   return Number((scaled(qty)*scaled(price)+5000000000n)/10000000000n)/100;
 }
 function invTotals(items){
-  const cost=Math.round(sum(items.map(h=>invAmount(h.qty,h.cost)))*100)/100;
-  const value=Math.round(sum(items.map(h=>invAmount(h.qty,h.price)))*100)/100;
-  return {cost,value,gain:Math.round((value-cost)*100)/100};
+  const priced=items.filter(h=>h.cost!=null);
+  const cents=(rows,key)=>sum(rows.map(h=>Math.round(invAmount(h.qty,h[key])*100)));
+  const cost=cents(priced,'cost');
+  return {value:cents(items,'price')/100,covered:priced.length,
+    cost:priced.length?cost/100:null,gain:priced.length?(cents(priced,'price')-cost)/100:null};
 }
 function invComposition(accounts){
   const amounts={};
@@ -318,16 +353,48 @@ function invRow(a,h){
   const u=invUnit(h.subtype),t=invTotals([h]);
   return action(`<span><b>${esc(h.name)}</b><small>${invDecimal(h.qty)} ${u} · ${esc(state.investView==='type'?a.name:h.code||h.subtype)}</small></span>
     <span class="inv-quotes">${invDecimal(h.cost)} → ${invDecimal(h.price)}<small>元/${u}</small></span>
-    <span>${overviewMoney(t.cost)}<small>成本</small></span><span><b>${overviewMoney(t.value)}</b><small>市值</small></span>
+    <span>${t.cost==null?'—':overviewMoney(t.cost)}<small>成本</small></span><span><b>${overviewMoney(t.value)}</b><small>市值</small></span>
     <span class="${invColor(t.gain)}">${invGain(t.gain)}<small>${invRate(t.gain,t.cost)}</small></span>${icon('chevron')}`,'inv-holding','inv-row num',`data-id="${a.id}" data-holding="${h.id}" aria-label="编辑${esc(h.name)}"`);
+}
+const splitDrafts=new Map();
+function splitPanel(a){
+  const draft=splitDrafts.get(a.id);
+  if(!draft||a.archived)return '';
+  const id=`data-id="${a.id}"`,total=invTotals(draft.holdings).value+(draft.cash??0);
+  return `<div class="inv-detail">
+    <p class="info-note">明细草稿 · 仍按原余额 ${money(a.balance,2)} 元汇总</p>
+    ${draft.holdings.map(h=>action(`<span>${esc(h.name)}</span><b>${money(invTotals([h]).value,2)} 元</b>`,'inv-holding','detail-line full',`${id} data-holding="${h.id}"`)).join('')}
+    <div class="detail-line"><span>现金 ${draft.cash==null?'未填':money(draft.cash,2)}</span><b>草稿合计 ${money(total,2)}</b></div>
+    <div class="inv-tools">${action('＋ 添加持仓','inv-holding','text-btn',id)}${action('核对并切换','inv-finish','outline-small',id)}${action('放弃草稿','inv-discard','text-btn',id)}</div>
+  </div>`;
+}
+function finishSplit(a){
+  const draft=splitDrafts.get(a.id),value=invTotals(draft.holdings).value;
+  showSheet('核对账户总额',`<p class="info-note">原余额 ${money(a.balance,2)} 元 · ${draft.holdings.length} 笔持仓共 ${money(value,2)} 元</p>
+    ${field('可用现金（元）','cash',draft.cash??'','required inputmode="decimal"')}
+    <div id="split-total" class="delta"></div>
+    <label class="check"><input type="checkbox" name="accept">已核实差额，按新总额更新资产</label>`,
+    {form:'inv-finish',id:a.id,sub:esc(a.name),submit:'确认转为明细'});
+  const form=$('#edit-form');
+  function preview(){
+    const accept=form.elements.accept;
+    accept.checked=false;
+    try{
+      const total=Number((value+parseAmount(form.elements.cash.value)).toFixed(2));
+      accept.parentElement.style.display=total===a.balance?'none':'';
+      $('#split-total').textContent=`新总额 ${money(total,2)} 元 · 差额 ${money(total-a.balance,2)} 元`;
+    }catch{$('#split-total').textContent='请填写实际现金'}
+  }
+  form.elements.cash.addEventListener('input',preview);preview();
 }
 function investmentDetail(a){
   const detail=a.mode==='detail',id=`data-id="${a.id}"`;
   return `<div class="inv-detail">
     <div class="detail-line"><span>${detail?'明细 · 可用现金':'简易 · 账户市值'}</span><b>${overviewMoney(detail?a.cash:a.balance)} 元</b></div>
     ${invHoldings(a).map(h=>action(`<span>${esc(h.name)} · ${invDecimal(h.qty)} ${invUnit(h.subtype)}</span><b>${overviewMoney(invTotals([h]).value)} 元</b>`,'inv-holding','detail-line full',`${id} data-holding="${h.id}" ${a.archived?'disabled':''}`)).join('')}
+    ${splitPanel(a)}
     <div class="detail-line"><span>累计收益</span><b>${a.profit==null?'未录入':invGain(a.profit)+' 元'}</b></div>
-    ${a.archived?'':`<div class="inv-tools">${detail?action('＋ 添加持仓','inv-holding','outline-small',id):''}${action('收益记录','inv-history','text-btn',id)}${action('切换模式','inv-mode','text-btn',id)}</div>`}
+    ${a.archived?'':`<div class="inv-tools">${detail?action('＋ 添加持仓','inv-holding','outline-small',id):''}${action('收益记录','inv-history','text-btn',id)}${splitDrafts.has(a.id)?'':action('切换模式','inv-mode','text-btn',id)}</div>`}
   </div>`;
 }
 function invAccount(a){
@@ -335,11 +402,12 @@ function invAccount(a){
   return `<article class="inv-account">
     <div class="inv-heading"><div><h3>${esc(a.name)}</h3><small>${esc(a.institution?a.institution+' · ':'')}${detail?'明细 · 可用现金 '+overviewMoney(a.cash)+' 元':'简易 · '+esc(a.subtype)}</small></div>
     <b class="num">${money(a.balance,2)}</b>${action('更新','profit','outline-small',id)}</div>
+    ${splitPanel(a)}
     ${detail&&a.holdings.length?`<div class="inv-row inv-caption"><span>持仓</span><span class="inv-quotes">成本价 → 现价</span><span>成本</span><span>市值</span><span>持仓盈亏</span></div>${a.holdings.map(h=>invRow(a,h)).join('')}`:''}
     <div class="inv-tools">
       ${detail?action('＋ 添加持仓','inv-holding','text-btn',id):''}
       ${detail&&a.holdings.length&&state.mode==='mac'?action('批量更新','inv-batch','text-btn',id):''}
-      ${action('切换模式','inv-mode','text-btn',id)}
+      ${splitDrafts.has(a.id)?'':action('切换模式','inv-mode','text-btn',id)}
       ${action('累计收益 '+(a.profit==null?'未录入':invGain(a.profit))+' '+icon('chevron'),'inv-history','text-btn',id)}
     </div></article>`;
 }
@@ -362,7 +430,7 @@ function investment(){
     <div class="subnav">${groups.map(g=>action(esc(g),'invest-group','chip '+(g===state.investGroup?'active':''),`data-value="${esc(g)}"`)).join('')}</div>
     <section class="inv-summary num">
       <div><small>投资总资产（元）</small><strong>${money(amount,2)}</strong></div>
-      <div><small>持仓盈亏</small><strong class="${invColor(t.gain)}">${positions.length?invGain(t.gain):'—'}</strong><small>仅明细持仓 · ${invRate(t.gain,t.cost)}</small></div>
+      <div><small>持仓盈亏</small><strong class="${invColor(t.gain)}">${positions.length?invGain(t.gain):'—'}</strong><small>${positions.length?t.covered+'/'+positions.length+' 笔有成本 · '+invRate(t.gain,t.cost):'暂无明细持仓'}</small></div>
       <div><small>各账户记录以来累计收益</small><strong>${reported.length?invGain(sum(reported.map(a=>a.profit))):'—'}</strong><small>${reported.length}/${list.length} 个账户已填写</small></div>
     </section>
     ${state.hidden||!types.length?'':`<div class="inv-bar">${types.map(t=>`<i style="background:${t.color};flex:${t.value}"></i>`).join('')}</div>
@@ -379,23 +447,24 @@ function openProfit(id){
     ${field('机构累计收益（元，可为负）','profit',a.profit??'','inputmode="decimal" placeholder="未录入"')}
     <div class="form-grid">${field('收益起算日','since',a.since||'','','date')}${field('截至日期','asOf',a.reports?.[0]?.date||'2026-12-01','','date')}</div>
     <div class="form-grid">${field('机构年化率（%）','rate',a.rate??'','inputmode="decimal"')}${field('投资分组','group',a.group||'','maxlength="20"')}</div>
+    ${correctionField()}
     <p class="info-note">按机构对账单填写。累计收益与持仓盈亏可能不同，两者都不再计入资产。</p>`,{form:'inv-account',id,sub:esc(a.name),submit:'保存账户'});
 }
 function openHolding(id,hid){
-  const a=account(id),h=a.holdings.find(x=>x.id===hid);
+  const draft=splitDrafts.get(id),a=draft||account(id),h=a.holdings.find(x=>x.id===hid);
   const subtype=h?.subtype||a.subtype;
-  const splitBalance=!h && a.needsCashCheck;
+  const splitBalance=draft&&draft.cash==null;
   const dec='required inputmode="decimal"';
   showSheet(h?'更新持仓':'添加持仓',`
     <div class="form-grid">${selectField('资产类型','subtype',cat('investment').templates.map(s=>[s,s]),subtype)}${field('代码（可选）','code',h?.code,'maxlength="20"')}</div>
     <div class="form-grid">${field('持仓名称','name',h?.name,'required maxlength="40"')}
     ${field('持有数量','qty',h?.qty??'',dec)}</div>
-    <div class="form-grid">${field('单位成本价','cost',h?.cost??'',dec)}${field('当前价格','price',h?.price??'',dec)}</div>
+    <div class="form-grid">${field('单位成本价','cost',h?.cost??'','inputmode="decimal" placeholder="可留空"')}${field('当前价格','price',h?.price??'',dec)}</div>
     ${field('核对后账户可用现金（元）','cash',splitBalance?'':a.cash,dec+' placeholder="填入实际剩余现金"')}
-    ${splitBalance?'<p class="info-note">原账户总额含持仓，请填扣除持仓后的现金。</p>':''}
+    ${draft?'<p class="info-note">明细暂存于本页，核对并切换后才更新总资产。</p>':''}
     <div class="inv-preview" aria-live="polite"></div>
-    <p class="info-note">买卖后，请核对剩余持仓和可用现金。</p>
-    ${h?'<label class="check"><input type="checkbox" name="remove">移除此持仓，保留历史记录</label>':''}`,{form:'inv-holding',id,hid,sub:esc(a.name),submit:'保存持仓'});
+    ${h&&!draft?correctionField():''}
+    ${h?'<label class="check"><input type="checkbox" name="remove">移除此持仓，保留历史记录</label>':''}`,{form:'inv-holding',id,hid,sub:esc(a.name),draft:!!draft,submit:draft?'暂存持仓':'保存持仓'});
   const form=$('#edit-form');
   function update(){
     const u=invUnit(form.elements.subtype.value),remove=form.elements.remove?.checked;
@@ -410,9 +479,9 @@ function openHolding(id,hid){
       const others=invTotals(a.holdings.filter(x=>x!==h)).value;
       const total=others+t.value+parseAmount(f.cash);
       preview.innerHTML=`<div class="inv-estimate num">
-        ${remove?'':`<span>持仓成本 <b>${overviewMoney(t.cost)}</b></span><span>市值 <b>${overviewMoney(t.value)}</b></span>
+        ${remove?'':`<span>持仓成本 <b>${t.cost==null?'—':overviewMoney(t.cost)}</b></span><span>市值 <b>${overviewMoney(t.value)}</b></span>
         <span>持仓盈亏 <b class="${invColor(t.gain)}">${invGain(t.gain)}</b></span><span>盈亏率 <b>${invRate(t.gain,t.cost)}</b></span>`}
-        <span>保存后账户总额 <b>${overviewMoney(total)} 元</b></span></div>`;
+        <span>${draft?'草稿合计':'保存后账户总额'} <b>${overviewMoney(total)} 元</b></span></div>`;
     }catch{preview.textContent=''}
   }
   form.addEventListener('input',update);update();
@@ -420,6 +489,7 @@ function openHolding(id,hid){
 function invReadPosition(f){
   const values={};
   for(const k of ['qty','cost','price']){
+    if(k==='cost'&&f[k]===''){values.cost=null;continue}
     if(!/^\d{1,9}(\.\d{1,6})?$/.test(f[k]||''))throw Error('数量和价格须为非负数，最多 9 位整数、6 位小数');
     values[k]=Number(f[k]);
   }
@@ -437,14 +507,18 @@ function handleInvestAction(b){
     case 'inv-batch':
       showSheet('批量更新持仓',a.holdings.map((h,i)=>{
         const u=invUnit(h.subtype);
-        return `<h3>${esc(h.name)}</h3><div class="inv-batch">${field('数量（'+u+'）','qty'+i,h.qty,'required')}${field('成本价（元/'+u+'）','cost'+i,h.cost,'required')}${field('现价（元/'+u+'）','price'+i,h.price,'required')}</div>`;
+        return `<h3>${esc(h.name)}</h3><div class="inv-batch">${field('数量（'+u+'）','qty'+i,h.qty,'required')}${field('成本价（元/'+u+'）','cost'+i,h.cost??'','placeholder="可留空"')}${field('现价（元/'+u+'）','price'+i,h.price,'required')}</div>`;
       }).join('')+field('可用现金（元）','cash',a.cash,'required'),{form:'inv-batch',id,sub:esc(a.name),submit:'保存全部持仓'});
+      break;
+    case 'inv-finish':finishSplit(a);break;
+    case 'inv-discard':
+      if(window.confirm('放弃尚未生效的持仓和现金草稿？')){splitDrafts.delete(id);render()}
       break;
     case 'inv-mode':
       showSheet(a.mode==='detail'?'改为简易模式':'改为明细模式',a.mode==='detail'?
         '<p>保留当前总额和收益记录，移除持仓和现金拆分。以后按账户总额更新。</p>':
-        '<p>当前余额暂列为可用现金。添加持仓时，请将现金改成账户实际剩余金额，避免重复计算。</p>',
-        {form:'inv-mode',id,sub:esc(a.name)+' · '+overviewMoney(a.balance)+' 元',submit:'确认切换'});
+        '<p>先暂存持仓和实际现金，核对合计后再切换。录入期间保留当前余额。</p>',
+        {form:'inv-mode',id,sub:esc(a.name)+' · '+overviewMoney(a.balance)+' 元',draft:a.mode!=='detail',submit:a.mode==='detail'?'确认切换':'开始录入明细'});
       break;
     case 'inv-history':
       showSheet('收益记录',a.reports?.length?a.reports.map(r=>`<div class="detail-line"><span>${esc(r.since)} 至 ${esc(r.date)}<small>${r.rate!=null&&!state.hidden?' · 年化 '+r.rate+'%':''}</small></span><b>${invGain(r.profit)} 元</b></div>`).join(''):'暂无机构收益记录',
@@ -453,7 +527,9 @@ function handleInvestAction(b){
   }
 }
 function saveInvestment(kind,f,meta){
-  const a=account(meta.id),next={...a};
+  const a=account(meta.id),draft=splitDrafts.get(a.id);
+  const staging=kind==='inv-holding'&&draft;
+  const next={...(staging?draft:a)};
   if(a.archived)throw Error('请先恢复账户');
   let label='更新投资账户';
   if(kind==='inv-account'){
@@ -475,8 +551,14 @@ function saveInvestment(kind,f,meta){
     if(a.mode==='detail'){
       next.mode='simple';
     }else{
-      next.mode='detail';next.cash=a.balance;next.holdings=[];next.needsCashCheck=a.balance>0;
+      splitDrafts.set(a.id,{name:a.name,subtype:a.subtype,holdings:[],cash:null});
+      state.investView='account';
+      return 'draft';
     }
+    label='切换投资模式';
+  }else if(kind==='inv-finish'){
+    if(!draft||a.mode==='detail')throw Error('请重新打开账户核对');
+    next.mode='detail';next.cash=parseAmount(f.cash);next.holdings=draft.holdings;
     label='切换投资模式';
   }else if(kind==='inv-batch'){
     next.cash=parseAmount(f.cash);
@@ -484,29 +566,34 @@ function saveInvestment(kind,f,meta){
     label='批量更新持仓';
   }else if(kind==='inv-holding'){
     next.cash=parseAmount(f.cash);
-    const old=a.holdings.find(h=>h.id===meta.hid);
+    const rows=next.holdings,old=rows.find(h=>h.id===meta.hid);
     if(f.remove&&old){
-      next.holdings=a.holdings.filter(h=>h!==old);
+      next.holdings=rows.filter(h=>h!==old);
       label='移除持仓';
     }else{
       if(!f.name.trim()||!cat('investment').templates.includes(f.subtype))throw Error('请填写持仓名称和资产类型');
       const h={id:old?.id||'h'+Date.now(),name:f.name.trim(),code:f.code.trim(),subtype:f.subtype,...invReadPosition(f)};
-      next.holdings=old?a.holdings.map(x=>x===old?h:x):[...a.holdings,h];
+      next.holdings=old?rows.map(x=>x===old?h:x):[...rows,h];
       label=old?'更新持仓':'添加持仓';
     }
   }else throw Error('未知投资操作');
+  if(staging){splitDrafts.set(a.id,next);return 'draft'}
   if(next.mode==='detail')next.balance=parseAmount((next.cash+invTotals(next.holdings).value).toFixed(2));
   const before=a.balance;
+  if(kind==='inv-finish'){
+    if(next.balance!==before&&!f.accept)throw Error('合计与原余额不同，请补齐持仓或确认差额');
+    splitDrafts.delete(a.id);
+  }
   if(state.investGroup!=='全部'&&a.group!==next.group)state.investGroup='全部';
   if(a.mode==='detail'&&['inv-mode','inv-batch','inv-holding'].includes(kind)){
     next.positionHistory=[{cash:a.cash,holdings:a.holdings,balance:a.balance,reason:label},...(a.positionHistory||[])];
   }
   if(next.mode==='simple'){
-    delete next.cash;delete next.holdings;delete next.needsCashCheck;
+    delete next.cash;delete next.holdings;
   }
-  if(kind==='inv-holding')delete next.needsCashCheck;
   data.accounts[data.accounts.indexOf(a)]=next;
-  log(next.name,label,next.id,before,next.balance);
+  const checked=kind==='inv-finish'||kind==='inv-batch'||(kind==='inv-account'&&a.mode==='simple');
+  log(next.name,f.correct?'更正'+label.replace(/^更新/,''):label,next.id,before,next.balance,checked);
 }
 
 initSavings();
@@ -574,11 +661,39 @@ function macOverview(){
 }
 function overview(){if(state.mode==='mac')return macOverview();return `${header('家庭财务总览',route(icon('plus'),'wizard','icon-btn round-add','aria-label="添加账户"'))}<div class="overview-layout"><div class="overview-primary">${totalsCard()}${action(icon('refresh')+' 更新资产','review','primary full quick-update')}${title('资产组成','查看全部','assets')}<div class="card" style="padding:16px 20px">${composition(false)}<div class="subtle-row" style="border:0;padding-bottom:0"><span>负债 / 总资产</span><strong>${state.hidden?'••••':assets()?(debt()/assets()*100).toFixed(1)+'%':'—'}</strong></div></div>${savingsReminder()}<div class="mac-only">${title('最近更新','全部记录','history')}${events(data.history.slice(0,3))}</div></div><div class="overview-secondary">${title('财务规划')}<div class="two-grid"><button class="module-card blue" data-action="navigate" data-page="investment"><div class="module-top"><span class="module-icon">${icon('chart')}</span>${icon('chevron')}</div><h3>投资收益</h3><div class="num">${active().some(a=>a.cat==='investment'&&a.profit!=null)?signedMoney(sum(active().filter(a=>a.cat==='investment').map(a=>a.profit||0))):'待录入'}</div><span class="caption">各账户记录以来 · 手工录入</span></button><button class="module-card teal" data-action="navigate" data-page="cashflow"><div class="module-top"><span class="module-icon">${icon('plan')}</span>${icon('chevron')}</div><h3>年度预计结余</h3><div class="num">${money(income()-expenses())}</div><span class="caption">${state.year} 年现金流计划</span></button></div>${title('保障与待办','全部保单','insurance')}<button class="compact-row" data-action="policy" data-id="p1"><span class="badge-icon teal">${icon('shield')}</span><span class="row-main"><strong>医疗保险即将缴费</strong><small>12 月 18 日 · 年度保费</small></span><span class="row-end"><strong>${money(data.policies[0].premium)}</strong><small>元 / 年</small></span></button><p class="info-note">每月花一点时间，知道家里的钱在哪里。</p></div></div>`}
 function composition(full=true){let arr=cats.filter(c=>c.id!=='liability'&&(!state.excludeFixed||!full||c.id!=='fixed_asset'));let base=sum(arr.map(c=>total(c.id)));if(state.hidden)return `<p class="muted">金额与资产组成已隐藏</p>`;return `<div class="composition">${arr.map(c=>`<span style="width:${base?total(c.id)/base*100:0}%;background:${c.color};opacity:.58" title="${c.name}"></span>`).join('')}</div>${arr.map(c=>`<div class="subtle-row"><span class="category-name"><i class="dot" style="--cat:${c.color};height:7px"></i>${c.name}</span><span>${full?money(total(c.id))+' · ':''}${base?(total(c.id)/base*100).toFixed(1)+'%':'—'}</span></div>`).join('')}`}
-function accountRow(a){const c=cat(a.cat);return `<div class="account-row ${state.selected===a.id?'selected':''}" style="${style(c)}" data-account="${a.id}"><button class="row-open" data-action="account" data-id="${a.id}"><span class="badge-icon">${icon(c.icon)}</span><span class="row-main"><strong>${esc(a.name)}</strong><small>${esc(a.subtype)}${a.archived?' · 已归档':''}</small></span><span class="row-end"><strong class="num">${money(a.balance,2)}</strong><small>今天核对</small></span></button>${action(icon('more'),'account-menu','icon-btn',`data-id="${a.id}" aria-label="${esc(a.name)}更多操作"`)}<div class="swipe-actions">${action('更新','edit-balance','',`data-id="${a.id}"`)}${action('归档','archive-confirm','archive',`data-id="${a.id}"`)}${action('收起','hide-swipe')}</div></div>`}
-function assetsPage(){let list=(state.filter==='archived'?data.accounts.filter(a=>a.archived):active()).filter(a=>(['all','archived'].includes(state.filter)||a.cat===state.filter)&&a.name.includes(state.query));return `${header('我的资产',route(icon('plus'),'wizard','icon-btn round-add','aria-label="添加账户"'))}<div class="asset-layout"><div><div class="search">${icon('search')}<input id="account-search" aria-label="搜索账户" placeholder="搜索账户名称" value="${esc(state.query)}"></div><div class="subnav">${[['all','全部'],...cats.map(c=>[c.id,c.name]),['archived','已归档']].map(([id,n])=>action(n,'filter',`chip ${state.filter===id?'active':''}`,`data-value="${id}"`)).join('')}</div><div id="account-groups">${list.length?cats.map(c=>{const rows=list.filter(a=>a.cat===c.id);return rows.length?`<div class="category-head"><span class="category-name"><i class="dot" style="--cat:${c.color}"></i>${c.name}<small>${rows.length}</small></span><strong class="num">${money(sum(rows.map(a=>a.balance)))}</strong></div>${rows.map(accountRow).join('')}`:''}).join(''):'<div class="empty"><h3>没有匹配的账户</h3><p>可切换分类或调整搜索条件。</p></div>'}${route(icon('plus')+' 添加账户','wizard','dash-add')}</div><p class="info-note">左滑快捷更新 · 长按或右键查看更多操作</p></div><aside class="inspector">${accountDetailContent(list.find(a=>a.id===state.selected))}</aside></div>`}
-function accountDetailContent(a){if(!a)return '<p>选择一个账户查看详情</p>';return `<div style="${style(cat(a.cat))}"><span class="pill" style="color:var(--cat);background:var(--tint)">${icon(cat(a.cat).icon)}${cat(a.cat).name}</span><h2 style="margin:20px 0 12px">${esc(a.name)}</h2><div class="amount num">${money(a.balance,2)}</div><p class="info-note">人民币 · ${a.archived?'已归档':'今天已核对'}</p><div class="detail-actions">${action(a.archived?'恢复账户':updateLabel(a),a.archived?'restore':'edit-balance','primary',`data-id="${a.id}"`)}${action(icon('more'),'account-menu','secondary',`data-id="${a.id}" aria-label="账户更多操作"`)}</div>
+function institutionField(value=''){
+  const names=[...new Set(data.accounts.map(a=>a.institution).filter(Boolean))];
+  return field('银行或机构（可选）','institution',value,'maxlength="40" list="institution-list" placeholder="同一家银行请使用相同名称"')+
+    `<datalist id="institution-list">${names.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>`;
+}
+function institutionGroups(list){
+  const groups=new Map();
+  for(const a of list){
+    const key=a.institution||'';
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(a);
+  }
+  return [...groups].map(([name,rows])=>{
+    const amount=liability=>sum(rows.filter(a=>(a.cat==='liability')===liability).map(a=>Math.round(a.balance*100)))/100;
+    const assets=amount(false),debt=amount(true);
+    return `<div class="category-head"><strong>${esc(name||'未填写机构')}</strong><span>净额 ${money(assets-debt,2)}</span></div>
+      <div class="detail-line"><span>资产 ${money(assets,2)}</span><span>负债 ${money(debt,2)}</span></div>${rows.map(accountRow).join('')}`;
+  }).join('');
+}
+function lastCheck(a,full=false){
+  const date=data.history.find(e=>e.account===a.id&&e.checked)?.date;
+  return date?(full?'最近核对 '+date:date.slice(5,10)+' 核对'):'尚未核对';
+}
+function editAccount(a){
+  if(a.archived)return;
+  showSheet('编辑账户',field('账户名称','name',a.name,'required maxlength="40"')+institutionField(a.institution)+
+    field('备注','note',a.note,'maxlength="100"'),{form:'account-info',id:a.id,submit:'保存账户'});
+}
+function accountRow(a){const c=cat(a.cat);return `<div class="account-row ${state.selected===a.id?'selected':''}" style="${style(c)}" data-account="${a.id}"><button class="row-open" data-action="account" data-id="${a.id}"><span class="badge-icon">${icon(c.icon)}</span><span class="row-main"><strong>${esc(a.name)}</strong><small>${esc(a.subtype)}${a.archived?' · 已归档':''}</small></span><span class="row-end"><strong class="num">${money(a.balance,2)}</strong><small>${lastCheck(a)}</small></span></button>${action(icon('more'),'account-menu','icon-btn',`data-id="${a.id}" aria-label="${esc(a.name)}更多操作"`)}<div class="swipe-actions">${action('更新','edit-balance','',`data-id="${a.id}"`)}${action('归档','archive-confirm','archive',`data-id="${a.id}"`)}${action('收起','hide-swipe')}</div></div>`}
+function assetsPage(){let list=(state.filter==='archived'?data.accounts.filter(a=>a.archived):active()).filter(a=>(['all','archived'].includes(state.filter)||a.cat===state.filter)&&(a.name.includes(state.query)||a.institution?.includes(state.query)));return `${header('我的资产',route(icon('plus'),'wizard','icon-btn round-add','aria-label="添加账户"'))}<div class="asset-layout"><div><div class="search">${icon('search')}<input id="account-search" aria-label="搜索账户" placeholder="搜索账户或机构" value="${esc(state.query)}"></div><div class="subnav">${[['all','全部'],...cats.map(c=>[c.id,c.name]),['archived','已归档']].map(([id,n])=>action(n,'filter',`chip ${state.filter===id?'active':''}`,`data-value="${id}"`)).join('')}</div><div style="text-align:right">${action(state.byBank?'按类别查看':'按银行或机构汇总','by-bank','text-btn')}</div><div id="account-groups">${list.length?state.byBank?institutionGroups(list):cats.map(c=>{const rows=list.filter(a=>a.cat===c.id);return rows.length?`<div class="category-head"><span class="category-name"><i class="dot" style="--cat:${c.color}"></i>${c.name}<small>${rows.length}</small></span><strong class="num">${money(sum(rows.map(a=>a.balance)))}</strong></div>${rows.map(accountRow).join('')}`:''}).join(''):'<div class="empty"><h3>没有匹配的账户</h3><p>可切换分类或调整搜索条件。</p></div>'}${route(icon('plus')+' 添加账户','wizard','dash-add')}</div><p class="info-note">左滑快捷更新 · 长按或右键查看更多操作</p></div><aside class="inspector">${accountDetailContent(list.find(a=>a.id===state.selected))}</aside></div>`}
+function accountDetailContent(a){if(!a)return '<p>选择一个账户查看详情</p>';return `<div style="${style(cat(a.cat))}"><span class="pill" style="color:var(--cat);background:var(--tint)">${icon(cat(a.cat).icon)}${cat(a.cat).name}</span><h2 style="margin:20px 0 12px">${esc(a.name)}</h2><div class="amount num">${money(a.balance,2)}</div><p class="info-note">人民币 · ${a.archived?'已归档':lastCheck(a,true)}</p><div class="detail-actions">${action(a.archived?'恢复账户':updateLabel(a),a.archived?'restore':'edit-balance','primary',`data-id="${a.id}"`)}${action(icon('more'),'account-menu','secondary',`data-id="${a.id}" aria-label="账户更多操作"`)}</div>
    ${isCard(a)?savingsDetail(a):a.cat==='investment'?investmentDetail(a):''}
-   <div class="detail-lines"><div class="detail-line"><span>类型</span><span>${esc(a.subtype)}</span></div><div class="detail-line"><span>备注</span><span>${esc(a.note||'暂无备注')}</span></div></div>${title('余额记录')}${events(data.history.filter(e=>e.account===a.id))}</div>`}
+   <div class="detail-lines"><div class="detail-line"><span>类型</span><span>${esc(a.subtype)}</span></div>${a.institution?`<div class="detail-line"><span>银行或机构</span><span>${esc(a.institution)}</span></div>`:''}<div class="detail-line"><span>备注</span><span>${esc(a.note||'暂无备注')}</span></div></div>${title('余额记录')}${events(data.history.filter(e=>e.account===a.id))}</div>`}
 function accountPage(){const a=account(state.selected);return `${header('账户详情', '',true)}<div class="detail-layout"><div class="detail-hero" style="${style(cat(a.cat))}">${accountDetailContent(a)}</div><div class="mac-only card"><h3>余额与估值</h3><p class="info-note">这里记录当前金额。历史保留每次成功确认的前后余额，不把余额变化当作收支。</p></div></div>`}
 function wizard(){const c=cats[state.step];return `${header('添加账户',action(icon('download')+' 导入','import','text-btn'),true)}<div class="wizard-layout"><div class="steps" aria-label="账户分类步骤">${cats.map((c,i)=>`<button class="step ${i===state.step?'active':''}" style="${style(c)}" data-action="step" data-step="${i}" aria-current="${i===state.step?'step':'false'}"><strong>${c.name}<small>${i+1}/${cats.length}</small></strong><small>${active().filter(a=>a.cat===c.id).length} 个账户已记录</small></button>`).join('')}</div><div class="wizard-main" style="${style(c)}"><button class="help-row" data-action="category-help">什么是${c.name}${icon('chevron','chevron')}</button><div class="wizard-templates">${c.templates.map(t=>`<button class="dash-add" data-action="new-account" data-subtype="${esc(t)}"><span class="badge-icon">${icon(t==='汽车'?'car':c.icon)}</span><strong>${t}</strong>${icon('plus')}</button>`).join('')}</div><p class="info-note">不需要的类别可以跳过，之后随时添加。</p></div></div>`}
 function events(arr){return arr.length?arr.map(e=>`<div class="event"><div><strong>${esc(e.name)} · ${e.type}</strong><small>${e.date}${e.pending?' · 待同步':''}</small></div><div class="row-end"><strong class="num">${e.after==null?'—':money(e.after,2)}</strong><small>${e.before==null?'新建记录':'原 '+money(e.before,2)}</small></div></div>`).join(''):'<p class="info-note">暂无变动记录</p>'}
@@ -597,22 +712,25 @@ function toast(msg){$('#toast').textContent=msg;clearTimeout(state.toastTimer);s
 function go(page){if(state.modal){closeModal(true)}state.page=page;render();$('#content').scrollTop=0}
 function field(label,name,value='',attrs='',type='text'){return `<label class="field"><span>${label}</span><input name="${name}" type="${type}" value="${esc(value)}" ${attrs}></label>`}
 function selectField(label,name,options,value){return `<label class="field"><span>${label}</span><select name="${name}">${options.map(([v,t])=>`<option value="${esc(v)}" ${String(v)===String(value)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`}
-function showSheet(title,body,opts={}){state.returnFocus=document.activeElement;state.modal={title,...opts};const form=opts.form;$('#modal-root').innerHTML=`<div class="modal-layer"><${form?'form':'section'} class="sheet" ${form?`id="edit-form" data-kind="${form}"`:''} role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><div class="sheet-grabber"></div><div class="sheet-title"><h2 id="sheet-title">${title}</h2>${action(icon('close'),'close-modal','icon-btn','aria-label="关闭" type="button"')}</div>${opts.sub?`<p class="sheet-sub">${opts.sub}</p>`:''}</div><div class="sheet-body">${body}${form?'<div id="form-error" class="form-error" role="alert"></div>':''}</div>${form?`<div class="sheet-foot"><button type="submit" class="primary full">${opts.submit||'保存'}</button><p class="info-note" style="margin:8px 0 0;text-align:center">${state.scenario==='offline'?'保存到本机，联网后自动同步':'先保存到本机，随后自动同步'} · 演示</p></div>`:opts.footer?`<div class="sheet-foot">${opts.footer}</div>`:''}</${form?'form':'section'}></div>`;$('#content').inert=true;$('#sidebar').inert=true;$('#bottom-nav').inert=true;$('#wizard-footer').inert=true;requestAnimationFrame(()=>$('.sheet input, .sheet select, .sheet button')?.focus({preventScroll:true}));}
+function showSheet(title,body,opts={}){state.returnFocus=document.activeElement;state.modal={title,...opts};const form=opts.form;$('#modal-root').innerHTML=`<div class="modal-layer"><${form?'form':'section'} class="sheet" ${form?`id="edit-form" data-kind="${form}"`:''} role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><div class="sheet-grabber"></div><div class="sheet-title"><h2 id="sheet-title">${title}</h2>${action(icon('close'),'close-modal','icon-btn','aria-label="关闭" type="button"')}</div>${opts.sub?`<p class="sheet-sub">${opts.sub}</p>`:''}</div><div class="sheet-body">${body}${form?'<div id="form-error" class="form-error" role="alert"></div>':''}</div>${form?`<div class="sheet-foot"><button type="submit" class="primary full">${opts.submit||'保存'}</button><p class="info-note" style="margin:8px 0 0;text-align:center">${opts.draft?'草稿仅本页有效，刷新后清除':state.scenario==='offline'?'保存到本机，联网后自动同步':'先保存到本机，随后自动同步'} · 演示</p></div>`:opts.footer?`<div class="sheet-foot">${opts.footer}</div>`:''}</${form?'form':'section'}></div>`;$('#content').inert=true;$('#sidebar').inert=true;$('#bottom-nav').inert=true;$('#wizard-footer').inert=true;requestAnimationFrame(()=>$('.sheet input, .sheet select, .sheet button')?.focus({preventScroll:true}));}
 function closeModal(force=false){if(!force&&state.modal?.dirty&&!window.confirm('放弃尚未保存的表单内容？'))return;$('#modal-root').innerHTML='';state.modal=null;$('#content').inert=false;$('#sidebar').inert=false;$('#bottom-nav').inert=false;$('#wizard-footer').inert=false;state.returnFocus?.focus?.({preventScroll:true})}
 function markSaved(){state.pending=(state.pending||0)+1;if(state.scenario==='normal')state.pending=0;state.refreshAt=state.scenario==='normal'?'刚刚':state.refreshAt;render();toast(state.scenario==='offline'?'已保存到本机 · 待联网同步':'已保存 · 演示同步完成')}
-function log(name,type,a=null,before=null,after=null){data.history.unshift({account:a,name,type,before,after,date:'2026-12-01 09:35',pending:state.scenario!=='normal'})}
+data.history.forEach(e=>e.checked=true);
+function log(name,type,a=null,before=null,after=null,checked=false){
+  const time=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'}).slice(0,16);
+  data.history.unshift({account:a,name,type,before,after,date:time,checked,pending:state.scenario!=='normal'});
+}
 function openNewAccount(c,subtype=''){
   const types=c.templates.map(t=>[t,t]);
   if(!subtype)types.unshift(['','请选择账户类型']);
   const investment=c.id==='investment';
-  const investmentFields=investment?`
-    ${selectField('维护模式','mode',[['simple','简易 · 只记账户总额'],['detail','明细 · 持仓与现金']],'simple')}
-    ${field('投资机构（可选）','institution','','maxlength="40"')}`:'';
+  const investmentFields=investment?selectField('维护模式','mode',[['simple','简易 · 只记账户总额'],['detail','明细 · 持仓与现金']],'simple'):'';
   showSheet('添加账户',`
     <div class="${investment?'form-grid':''}">
       ${selectField('账户类型','subtype',types,subtype)}
       ${field('账户名称','name','','required maxlength="40"')}
     </div>${investmentFields}
+    ${institutionField()}
     ${field('当前余额（元）','balance','','required inputmode="decimal" placeholder="0.00" class="money-input"')}
     <p class="entry-tip" id="entry-tip"></p>
     ${field('备注（可选）','note','','maxlength="100"')}`,
@@ -634,6 +752,9 @@ function openNewAccount(c,subtype=''){
 }
 function isCard(a){return a.cat==='liquid' && a.subtype==='储蓄卡'}
 function updateLabel(a){return isCard(a)?'更新活期':a.cat==='investment'?'更新投资':'更新余额'}
+function correctionField(){
+  return '<label class="check"><input type="checkbox" name="correct">更正录入错误，保留原记录</label>';
+}
 function openBalance(id,values){
   const a=account(id);
   if(a.archived)return;
@@ -643,9 +764,10 @@ function openBalance(id,values){
   showSheet(updateLabel(a),`
     <p class="info-note" style="margin-top:0">${esc(a.name)} · ${summary}</p>
     ${field(card?'新的活期余额（元）':'新的余额（元）','balance',values?.balance??'','required inputmode="decimal" placeholder="输入调整后的余额" class="money-input"')}
+    ${correctionField()}
     <div class="delta"><span>本次变化</span><strong id="balance-delta">—</strong></div>
     ${field('备注（可选）','note',values?.note||'','maxlength="100"')}
-    <p class="info-note">${card?'定期本金单独维护，保存后重新汇总卡内余额。':'保存后立即更新本机账本。两台设备修改同一账户时会保留两份记录供核对。'}</p>`,
+    <p class="info-note">${card?'如有定期到账，请先办理支取。已更新活期的，支取时勾选「已包含此次到账款」。':'保存后立即更新本机账本。两台设备修改同一账户时会保留两份记录供核对。'}</p>`,
     {form:'balance',id,submit:card?'保存活期余额':'保存余额',sub:card?'只填活期余额，不含定期本金':'填写更新后的余额'});
 }
 function openPlan(id,kind){const p=data.plans.find(p=>p.id===id);if(p?.policy){openPolicy(p.policy);return}showSheet(p?'编辑年度计划':'添加年度计划',`${field('项目名称','name',p?.name||'','required maxlength="40"')}${selectField('项目类型','kind',[['income','收入'],['stable','稳定支出'],['flexible','弹性支出'],['other','其他支出']],p?.kind||(kind==='income'?'income':'stable'))}${field('每次金额（元）','amount',p?.amount??'','required inputmode="decimal" class="money-input"')}${selectField('频率','freq',[['monthly','每月'],['annual','每年'],['once','一次性']],p?.freq||'monthly')}<div class="form-grid">${selectField('开始月份','start',Array.from({length:12},(_,i)=>[i+1,(i+1)+' 月']),p?.start||1)}${selectField('结束月份（月度项目）','end',Array.from({length:12},(_,i)=>[i+1,(i+1)+' 月']),p?.end||12)}</div><div class="delta"><span>${state.year} 年预计金额</span><strong id="plan-total">${p?money(annual(p)):'—'}</strong></div>${p?action('删除这个项目','delete-plan','text-btn',`data-id="${p.id}" type="button"`):''}`,{form:'plan',id,sub:state.year+' 年 · 规划数据，不改变资产余额'})}
@@ -656,22 +778,35 @@ function submitForm(form){const kind=form.dataset.kind, f=Object.fromEntries(new
   if(!cat(meta.cat).templates.includes(f.subtype))throw Error('请选择账户类型');
   const a={id:'a'+Date.now(),name:f.name.trim(),subtype:f.subtype,cat:meta.cat,balance:parseAmount(f.balance),note:f.note.trim()};
   if(!a.name)throw Error('请填写账户名称');
+  a.institution=f.institution.trim();
   if(a.cat==='investment'){
-    a.institution=f.institution.trim();
+
     a.mode=f.mode;
     if(a.mode==='detail'){a.cash=a.balance;a.holdings=[]}
     state.investGroup='全部';state.investView='account';
   }
   data.accounts.push(a);
   if(state.page==='wizard')state.wizardAdded++;
-  log(a.name,'新建账户',a.id,null,a.balance);
+  log(a.name,'新建账户',a.id,null,a.balance,a.mode!=='detail');
   if(a.mode==='detail'){
     closeModal(true);markSaved();openHolding(a.id);return;
   }
 }
-else if(kind==='balance'){const a=account(meta.id),n=parseAmount((parseAmount(f.balance)+termTotal(a)).toFixed(2));if(state.scenario==='stale'&&!state.versionTested){state.versionTested=true;const old=a.balance,remote=old+1000;a.balance=n;state.conflict={id:a.id,local:n,remote};state.pending=(state.pending||0)+1;log(a.name,'本机保存（待解决）',a.id,old,n);showSheet('这笔余额需要核对',`<div class="notice">演示：本机已保存你的修改，另一台设备也修改了同一个账户。两份记录均保留，尚未合并。</div><div class="comparison"><div><small>另一设备的新余额</small><strong>${money(remote,2)}</strong></div><div><small>本机保存的余额</small><strong>${money(n,2)}</strong></div></div><p class="info-note">选择后生成解决记录，历史保留来源。</p><div class="linklist">${action('采用本机余额 '+money(n,2),'resolve-local','',`data-id="${a.id}" data-value="${n}"`)}${action('采用另一设备余额','resolve-cloud','',`data-id="${a.id}"`)}</div>`,{sub:'冲突待确认',conflict:{id:a.id,value:n,note:f.note}});return}const before=a.balance;a.balance=n;log(a.name,n===before?'核对余额':'更新余额',a.id,before,n)}
+else if(kind==='account-info'){
+  const a=account(meta.id);
+  if(!f.name.trim())throw Error('请填写账户名称');
+  Object.assign(a,{name:f.name.trim(),institution:f.institution.trim(),note:f.note.trim()});
+  log(a.name,'编辑账户',a.id,a.balance,a.balance);
+}
+else if(kind==='balance'){const a=account(meta.id),n=parseAmount((parseAmount(f.balance)+termTotal(a)).toFixed(2));if(state.scenario==='stale'&&!state.versionTested){state.versionTested=true;const old=a.balance,remote=old+1000;a.balance=n;state.conflict={id:a.id,local:n,remote};state.pending=(state.pending||0)+1;log(a.name,'本机保存（待解决）',a.id,old,n);showSheet('这笔余额需要核对',`<div class="notice">演示：本机已保存你的修改，另一台设备也修改了同一个账户。两份记录均保留，尚未合并。</div><div class="comparison"><div><small>另一设备的新余额</small><strong>${money(remote,2)}</strong></div><div><small>本机保存的余额</small><strong>${money(n,2)}</strong></div></div><p class="info-note">选择后生成解决记录，历史保留来源。</p><div class="linklist">${action('采用本机余额 '+money(n,2),'resolve-local','',`data-id="${a.id}" data-value="${n}"`)}${action('采用另一设备余额','resolve-cloud','',`data-id="${a.id}"`)}</div>`,{sub:'冲突待确认',conflict:{id:a.id,value:n,note:f.note}});return}const before=a.balance;a.balance=n;log(a.name,n===before?'核对余额':f.correct?'更正余额':'更新余额',a.id,before,n,true)}
 else if(kind.startsWith('dep-')){saveSavings(kind,f,meta,form)}
-else if(kind.startsWith('inv-')){saveInvestment(kind,f,meta,form)}
+else if(kind.startsWith('inv-')){
+  if(saveInvestment(kind,f,meta)==='draft'){
+    closeModal(true);render();
+    toast(kind==='inv-mode'?'请添加持仓，再核对并切换':'明细已暂存 · 账户余额未变');
+    return;
+  }
+}
 else if(kind==='plan'){const amount=parseAmount(f.amount),start=Number(f.start),end=Number(f.end);if(f.freq==='monthly'&&start>end)throw Error('结束月份不能早于开始月份');const item={id:meta.id||'c'+Date.now(),year:state.year,name:f.name.trim(),kind:f.kind,amount,freq:f.freq,start,end};if(!item.name)throw Error('请填写项目名称');const i=data.plans.findIndex(p=>p.id===meta.id);if(i>=0)data.plans[i]=item;else data.plans.push(item);log(item.name,'更新年度计划')}
 else if(kind==='policy'){const p={id:meta.id||'p'+Date.now(),name:f.name.trim(),type:f.type,status:f.status,company:f.company.trim(),insured:f.insured.trim(),coverage:parseAmount(f.coverage,false,true),premium:parseAmount(f.premium,false,true),due:f.due};if(!p.name||!p.company||!p.insured)throw Error('请填写名称、保险公司和被保险人');const linked=data.plans.filter(x=>x.policy===meta.id&&x.year===state.year);if(linked.length&&p.premium==null)throw Error('此保单已关联年度计划，请填写保费或先解除关联');if(linked.length&&!window.confirm('保存保单并将 '+linked.length+' 个关联项目更新为 '+money(p.premium)+' 元/年？'))return;const i=data.policies.findIndex(p=>p.id===meta.id);if(i>=0)data.policies[i]=p;else data.policies.push(p);linked.forEach(x=>{x.amount=p.premium;x.name=p.name+'保费'});log(p.name,'更新保单')}
 closeModal(true);markSaved();}catch(err){$('#form-error').textContent=err.message;$('#form-error').scrollIntoView({block:'nearest'})}}
@@ -690,16 +825,23 @@ function previewImport(){
 function exportData(){showSheet('导出数据',`<p class="info-note">导出文件包含实际金额，即使界面已隐藏。此处仅导出虚构演示数据，正式App格式见文档。</p>${action('下载演示 JSON','download-json','primary full')}<p class="info-note">JSON 是交换格式；实际 App 使用本机 SQLite 和 CloudKit 记录同步。</p>`,{})}
 function handleAction(b){
   const a=b.dataset.action,id=b.dataset.id;
+  if(a==='by-bank'){state.byBank=!state.byBank;render();return}
+  if(a==='edit-account')return editAccount(account(id));
+  if(a==='check-account'){
+    const row=account(id);
+    if(!row.archived){log(row.name,'核对余额',id,row.balance,row.balance,true);closeModal(true);markSaved()}
+    return;
+  }
   if(a.startsWith('dep-'))return handleSavingsAction(b);
   if(a.startsWith('inv-'))return handleInvestAction(b);
   switch(a){case'navigate':if(b.dataset.analysis)state.analysis=b.dataset.analysis;go(b.dataset.page);break;case'overview-accounts':{
   state.filter=b.dataset.filter;state.query='';
   state.selected=active().find(a=>state.filter==='all'||a.cat===state.filter)?.id ?? null;
   go('assets');break;
-}case'monthly-fixed':openMonthlyFixed();break;case'overview-cashflow':state.year=overviewMonth.year;go('cashflow');break;case'privacy':state.hidden=!state.hidden;render();break;case'filter':state.filter=b.dataset.value;render();break;case'account':state.selected=id;if(state.mode==='phone')go('account');else render();break;case'step':state.step=Number(b.dataset.step);render();break;case'next-step':if(state.step<cats.length-1){state.step++;render()}else{go('overview');toast('盘点完成 · 可以随时继续补充')}break;case'new-account':openNewAccount(cats[state.step],b.dataset.subtype);break;case'category-help':showSheet('什么是'+cats[state.step].name,`<p>${cats[state.step].help}</p>`);break;case'close-modal':closeModal();break;case'edit-balance':openBalance(id);break;case'account-menu':showSheet(esc(account(id).name),`<div class="menu-list">${action(icon('edit')+' '+updateLabel(account(id)),'edit-balance','',`data-id="${id}"`)}${action(icon('clock')+' 查看详情','detail','',`data-id="${id}"`)}${action(icon('archive')+(account(id).archived?' 恢复账户':' 归档账户'),account(id).archived?'restore':'archive-confirm','',`data-id="${id}"`)}</div>`);break;case'detail':state.selected=id;go('account');break;case'archive-confirm':showSheet('归档这个账户？',`<p>${esc(account(id).name)}将从当前资产汇总移除，历史保留，可在已归档列表恢复。</p>`,{footer:action('确认归档','archive','primary full',`data-id="${id}"`)});break;case'archive':account(id).archived=true;log(account(id).name,'归档账户',id);closeModal(true);markSaved();break;case'restore':account(id).archived=false;log(account(id).name,'恢复账户',id);closeModal(true);markSaved();break;case'hide-swipe':b.closest('.account-row').classList.remove('revealed');break;case'review':showSheet('更新资产',`<p class="info-note">逐个核对当前余额，跳过不会产生变动。已保存的更新立即反映到本机。</p><div class="menu-list">${active().map(a=>action(`<span class="row-main">${esc(a.name)}</span><strong>${money(a.balance)}</strong>${icon('chevron')}`,'edit-balance','',`data-id="${a.id}"`)).join('')}</div>`,{sub:'选择要核对的账户'});break;case'profit':openProfit(id);break;case'invest-group':state.investGroup=b.dataset.value;render();break;case'add-investment':openNewAccount(cat('investment'));break;case'investment-help':showSheet('投资收益如何记录？','<p>从机构对账单手工填写累计收益和起算日。余额含入金、取出等因素，余额增加不一定是赚了钱。</p><p class="info-note">机构年化率可以单独记录。缺少资金时点，不自动计算或平均组合年化率。</p>');break;case'cash-tab':state.cashTab=b.dataset.value;render();break;case'change-year':showSheet('选择计划年度',`<div class="menu-list">${[2026,2027,2028].map(y=>action(y+' 年','set-year','',`data-year="${y}"`)).join('')}</div>`);break;case'set-year':state.year=Number(b.dataset.year);closeModal(true);render();break;case'new-plan':openPlan(null,b.dataset.kind);break;case'edit-plan':openPlan(id);break;case'delete-plan':if(window.confirm('删除这个计划项目？不会修改实际资产。')){data.plans=data.plans.filter(p=>p.id!==id);closeModal(true);markSaved()}break;case'policy':openPolicy(id);break;case'new-policy':editPolicy();break;case'edit-policy':editPolicy(id);break;case'policy-filter':state.policyFilter=b.dataset.value;render();break;case'link-policy':{const p=data.policies.find(p=>p.id===id),exist=data.plans.find(x=>x.policy===id&&x.year===state.year);if(exist){closeModal(true);go('cashflow');state.cashTab='expense';render();toast('已经关联本年度计划，没有重复添加');break}if(p.premium==null){toast('请先填写保费');break}data.plans.push({id:'c'+Date.now(),policy:id,year:state.year,name:p.name+'保费',kind:'stable',freq:'annual',amount:p.premium,start:1,end:12});log(p.name,'关联年度保费计划');closeModal(true);markSaved();break}case'analysis':state.analysis=b.dataset.value;render();break;case'period':state.period=b.dataset.value;state.point=state.period==='30天'?1:5;render();break;case'chart-point':state.point=Number(b.dataset.index);render();break;case'history':go('history');break;case'sync':if(state.conflict){showSheet('冲突待确认',`<div class="comparison"><div><small>本机余额</small><strong>${money(state.conflict.local)}</strong></div><div><small>另一设备余额</small><strong>${money(state.conflict.remote)}</strong></div></div><div class="linklist">${action('采用本机余额','resolve-local','',`data-id="${state.conflict.id}" data-value="${state.conflict.local}"`)}${action('采用另一设备余额','resolve-cloud','',`data-id="${state.conflict.id}"`)}</div>`);break}showSheet('iCloud 自动同步',`<div class="notice">本地先保存，联网后自动同步。断网也可以正常编辑。</div><div class="detail-line"><span>本机最近同步</span><strong>${state.refreshAt}</strong></div><div class="detail-line"><span>待同步修改</span><strong>${state.pending||0} 项</strong></div><p class="info-note">若两台设备改了同一个账户，保留两份记录供确认。不会静默覆盖。</p>${action('检查更新（演示）','refresh','primary full')}`,{});break;case'refresh':if(state.scenario==='offline'){toast('已保存本机修改，等待网络恢复');break}state.pending=0;state.refreshAt='刚刚';closeModal(true);render();toast('演示：自动同步完成');break;case'reminders':showSheet('提醒与通知','<p>原生App在本设备请求系统通知权限。即使不允许通知，应用内仍展示缴费与更新待办。</p><label class="check"><input type="checkbox" checked>缴费前 7 天提醒</label><label class="check"><input type="checkbox" checked>每月提醒核对资产</label><p class="info-note">原型仅展示设置，不发送系统通知。</p>');break;case'import':openImport();break;case'preview-import':try{previewImport()}catch(e){$('#import-preview').innerHTML=`<div class="form-error">${esc(e.message)}</div>`}break;case'commit-import':state.importRows.forEach((a,i)=>{a.id='import'+Date.now()+i;data.accounts.push(a);log(a.name,'导入账户',a.id,null,a.balance)});state.importRows=[];closeModal(true);markSaved();break;case'export':exportData();break;case'download-json':{const blob=new Blob([JSON.stringify({prototype:true,schema_version:'demo-v3',...data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='plutus-demo.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出虚构演示数据');break}case'cli':showSheet('Agent 通过 CLI 读取','<p class="info-note">Mac 的只读CLI查询本机SQLite快照，含待同步/冲突状态，默认不向外发送数据。</p><div class="code">plutus summary --json\nplutus investments --json\nplutus cashflow --year 2026 --json\nplutus policies --json\nplutus sync-status --json</div><p class="info-note">此处是接口设计，CLI可执行程序尚未开发。</p>');break;case'resolve-local':{const x=account(id),before=state.conflict?.remote??x.balance;x.balance=Number(b.dataset.value);state.conflict=null;log(x.name,'冲突解决：本机值',id,before,x.balance);closeModal(true);markSaved();break}case'resolve-cloud':account(id).balance=state.conflict.remote;state.conflict=null;state.pending=Math.max(0,(state.pending||0)-1);log(account(id).name,'冲突解决：另一设备值',id);closeModal(true);render();toast('已采用另一设备余额，本机修改保留为未采用记录');break;}}
+}case'monthly-fixed':openMonthlyFixed();break;case'overview-cashflow':state.year=overviewMonth.year;go('cashflow');break;case'privacy':state.hidden=!state.hidden;render();break;case'filter':state.filter=b.dataset.value;render();break;case'account':state.selected=id;if(state.mode==='phone')go('account');else render();break;case'step':state.step=Number(b.dataset.step);render();break;case'next-step':if(state.step<cats.length-1){state.step++;render()}else{go('overview');toast('盘点完成 · 可以随时继续补充')}break;case'new-account':openNewAccount(cats[state.step],b.dataset.subtype);break;case'category-help':showSheet('什么是'+cats[state.step].name,`<p>${cats[state.step].help}</p>`);break;case'close-modal':closeModal();break;case'edit-balance':openBalance(id);break;case'account-menu':showSheet(esc(account(id).name),`<div class="menu-list">${action(icon('edit')+' '+updateLabel(account(id)),'edit-balance','',`data-id="${id}"`)}${account(id).archived?'':action('编辑账户','edit-account','',`data-id="${id}"`)+action('确认余额未变','check-account','',`data-id="${id}"`)}${action(icon('clock')+' 查看详情','detail','',`data-id="${id}"`)}${action(icon('archive')+(account(id).archived?' 恢复账户':' 归档账户'),account(id).archived?'restore':'archive-confirm','',`data-id="${id}"`)}</div>`);break;case'detail':state.selected=id;go('account');break;case'archive-confirm':showSheet('归档这个账户？',`<p>${esc(account(id).name)}将从当前资产汇总移除，历史保留，可在已归档列表恢复。</p>`,{footer:action('确认归档','archive','primary full',`data-id="${id}"`)});break;case'archive':account(id).archived=true;log(account(id).name,'归档账户',id);closeModal(true);markSaved();break;case'restore':account(id).archived=false;log(account(id).name,'恢复账户',id);closeModal(true);markSaved();break;case'hide-swipe':b.closest('.account-row').classList.remove('revealed');break;case'review':showSheet('更新资产',`<p class="info-note">逐个核对当前余额，跳过不会产生变动。已保存的更新立即反映到本机。</p><div class="menu-list">${active().map(a=>action(`<span class="row-main">${esc(a.name)}</span><strong>${money(a.balance)}</strong>${icon('chevron')}`,'edit-balance','',`data-id="${a.id}"`)).join('')}</div>`,{sub:'选择要核对的账户'});break;case'profit':openProfit(id);break;case'invest-group':state.investGroup=b.dataset.value;render();break;case'add-investment':openNewAccount(cat('investment'));break;case'investment-help':showSheet('投资收益如何记录？','<p>从机构对账单手工填写累计收益和起算日。余额含入金、取出等因素，余额增加不一定是赚了钱。</p><p class="info-note">机构年化率可以单独记录。缺少资金时点，不自动计算或平均组合年化率。</p>');break;case'cash-tab':state.cashTab=b.dataset.value;render();break;case'change-year':showSheet('选择计划年度',`<div class="menu-list">${[2026,2027,2028].map(y=>action(y+' 年','set-year','',`data-year="${y}"`)).join('')}</div>`);break;case'set-year':state.year=Number(b.dataset.year);closeModal(true);render();break;case'new-plan':openPlan(null,b.dataset.kind);break;case'edit-plan':openPlan(id);break;case'delete-plan':if(window.confirm('删除这个计划项目？不会修改实际资产。')){data.plans=data.plans.filter(p=>p.id!==id);closeModal(true);markSaved()}break;case'policy':openPolicy(id);break;case'new-policy':editPolicy();break;case'edit-policy':editPolicy(id);break;case'policy-filter':state.policyFilter=b.dataset.value;render();break;case'link-policy':{const p=data.policies.find(p=>p.id===id),exist=data.plans.find(x=>x.policy===id&&x.year===state.year);if(exist){closeModal(true);go('cashflow');state.cashTab='expense';render();toast('已经关联本年度计划，没有重复添加');break}if(p.premium==null){toast('请先填写保费');break}data.plans.push({id:'c'+Date.now(),policy:id,year:state.year,name:p.name+'保费',kind:'stable',freq:'annual',amount:p.premium,start:1,end:12});log(p.name,'关联年度保费计划');closeModal(true);markSaved();break}case'analysis':state.analysis=b.dataset.value;render();break;case'period':state.period=b.dataset.value;state.point=state.period==='30天'?1:5;render();break;case'chart-point':state.point=Number(b.dataset.index);render();break;case'history':go('history');break;case'sync':if(state.conflict){showSheet('冲突待确认',`<div class="comparison"><div><small>本机余额</small><strong>${money(state.conflict.local)}</strong></div><div><small>另一设备余额</small><strong>${money(state.conflict.remote)}</strong></div></div><div class="linklist">${action('采用本机余额','resolve-local','',`data-id="${state.conflict.id}" data-value="${state.conflict.local}"`)}${action('采用另一设备余额','resolve-cloud','',`data-id="${state.conflict.id}"`)}</div>`);break}showSheet('iCloud 自动同步',`<div class="notice">本地先保存，联网后自动同步。断网也可以正常编辑。</div><div class="detail-line"><span>本机最近同步</span><strong>${state.refreshAt}</strong></div><div class="detail-line"><span>待同步修改</span><strong>${state.pending||0} 项</strong></div><p class="info-note">若两台设备改了同一个账户，保留两份记录供确认。不会静默覆盖。</p>${action('检查更新（演示）','refresh','primary full')}`,{});break;case'refresh':if(state.scenario==='offline'){toast('已保存本机修改，等待网络恢复');break}state.pending=0;state.refreshAt='刚刚';closeModal(true);render();toast('演示：自动同步完成');break;case'reminders':showSheet('提醒与通知','<p>原生App在本设备请求系统通知权限。即使不允许通知，应用内仍展示缴费与更新待办。</p><label class="check"><input type="checkbox" checked>缴费前 7 天提醒</label><label class="check"><input type="checkbox" checked>每月提醒核对资产</label><p class="info-note">原型仅展示设置，不发送系统通知。</p>');break;case'import':openImport();break;case'preview-import':try{previewImport()}catch(e){$('#import-preview').innerHTML=`<div class="form-error">${esc(e.message)}</div>`}break;case'commit-import':state.importRows.forEach((a,i)=>{a.id='import'+Date.now()+i;data.accounts.push(a);log(a.name,'导入账户',a.id,null,a.balance)});state.importRows=[];closeModal(true);markSaved();break;case'export':exportData();break;case'download-json':{const blob=new Blob([JSON.stringify({prototype:true,schema_version:'demo-v3',...data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='plutus-demo.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('已导出虚构演示数据');break}case'cli':showSheet('Agent 通过 CLI 读取','<p class="info-note">Mac 的只读CLI查询本机SQLite快照，含待同步/冲突状态，默认不向外发送数据。</p><div class="code">plutus summary --json\nplutus investments --json\nplutus cashflow --year 2026 --json\nplutus policies --json\nplutus sync-status --json</div><p class="info-note">此处是接口设计，CLI可执行程序尚未开发。</p>');break;case'resolve-local':{const x=account(id),before=state.conflict?.remote??x.balance;x.balance=Number(b.dataset.value);state.conflict=null;log(x.name,'冲突解决：本机值',id,before,x.balance);closeModal(true);markSaved();break}case'resolve-cloud':account(id).balance=state.conflict.remote;state.conflict=null;state.pending=Math.max(0,(state.pending||0)-1);log(account(id).name,'冲突解决：另一设备值',id);closeModal(true);render();toast('已采用另一设备余额，本机修改保留为未采用记录');break;}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b){e.preventDefault();handleAction(b)}const mode=e.target.closest('[data-mode]');if(mode){state.mode=mode.dataset.mode;render()}});
 document.addEventListener('submit',e=>{if(e.target.id==='edit-form'){e.preventDefault();submitForm(e.target)}});
-document.addEventListener('input',e=>{if(e.target.closest('#edit-form')){state.modal.dirty=true;const form=$('#edit-form');if(form.dataset.kind==='balance'){try{const n=parseAmount(form.elements.balance.value),d=n-demandBalance(account(state.modal.id));$('#balance-delta').textContent=(d>0?'+':'')+money(d,2)+' 元'}catch{$('#balance-delta').textContent='—'}}if(form.dataset.kind==='plan'){try{const f=Object.fromEntries(new FormData(form));$('#plan-total').textContent=money(annual({amount:parseAmount(f.amount),freq:f.freq,start:Number(f.start),end:Number(f.end)}))+' 元'}catch{$('#plan-total').textContent='—'}}}if(e.target.id==='import-csv'){$('#import-preview').innerHTML='';state.importRows=[]}if(e.target.id==='account-search'){const start=e.target.selectionStart;state.query=e.target.value;render();$('#account-search').focus();$('#account-search').setSelectionRange(start,start)}});
+document.addEventListener('input',e=>{if(e.target.closest('#edit-form')){state.modal.dirty=true;$('#form-error').textContent='';const form=$('#edit-form');if(form.dataset.kind==='balance'){try{const n=parseAmount(form.elements.balance.value),d=n-demandBalance(account(state.modal.id));$('#balance-delta').textContent=(d>0?'+':'')+money(d,2)+' 元'}catch{$('#balance-delta').textContent='—'}}if(form.dataset.kind==='plan'){try{const f=Object.fromEntries(new FormData(form));$('#plan-total').textContent=money(annual({amount:parseAmount(f.amount),freq:f.freq,start:Number(f.start),end:Number(f.end)}))+' 元'}catch{$('#plan-total').textContent='—'}}}if(e.target.id==='import-csv'){$('#import-preview').innerHTML='';state.importRows=[]}if(e.target.id==='account-search'){const start=e.target.selectionStart;state.query=e.target.value;render();$('#account-search').focus();$('#account-search').setSelectionRange(start,start)}});
 document.addEventListener('change',e=>{if(e.target.id==='review-route')go(e.target.value);if(e.target.id==='scenario'){state.scenario=e.target.value;state.versionTested=false;render()}if(e.target.id==='exclude-fixed'){state.excludeFixed=e.target.checked;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.modal){closeModal();return}if(state.modal&&e.key==='Tab'){const f=[...document.querySelectorAll('.sheet button,.sheet input,.sheet select,.sheet textarea')].filter(x=>!x.disabled);const first=f[0],last=f.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='s'&&$('#edit-form')){e.preventDefault();$('#edit-form').requestSubmit()}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='n'&&!state.modal){e.preventDefault();go('wizard')}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='f'&&!state.modal){e.preventDefault();go('assets');$('#account-search').focus()}if((e.metaKey||e.ctrlKey)&&['1','2','3','4'].includes(e.key)&&!state.modal){e.preventDefault();go(['overview','assets','planning','settings'][Number(e.key)-1])}if(e.target.dataset.chart&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();state.point=Math.max(0,Math.min(state.period==='30天'?1:5,state.point+(e.key==='ArrowLeft'?-1:1)));render();$('[data-chart]').focus()}});
 let gesture=null;document.addEventListener('pointerdown',e=>{if(e.target.closest('.sheet'))return;const row=e.target.closest('[data-account]');gesture={x:e.clientX,y:e.clientY,target:e.target,row,time:Date.now()};if(row){gesture.timer=setTimeout(()=>{if(gesture){handleAction({dataset:{action:'account-menu',id:row.dataset.account}});gesture=null}},600)}});document.addEventListener('pointermove',e=>{if(!gesture)return;if(Math.abs(e.clientX-gesture.x)>8||Math.abs(e.clientY-gesture.y)>8)clearTimeout(gesture.timer)});document.addEventListener('pointerup',e=>{if(!gesture)return;clearTimeout(gesture.timer);const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;if(gesture.row&&dx<-50&&Math.abs(dy)<40)gesture.row.classList.add('revealed');else if(gesture.target.closest('.wizard-templates')&&Math.abs(dx)>60&&Math.abs(dy)<50){state.step=Math.max(0,Math.min(cats.length-1,state.step+(dx<0?1:-1)));render()}else if(gesture.target.closest('[data-chart]')){const r=gesture.target.closest('[data-chart]').getBoundingClientRect();state.point=Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*(state.period==='30天'?1:5));render()}gesture=null});document.addEventListener('pointercancel',()=>{if(gesture)clearTimeout(gesture.timer);gesture=null});document.addEventListener('contextmenu',e=>{const row=e.target.closest('[data-account]');if(row){e.preventDefault();handleAction({dataset:{action:'account-menu',id:row.dataset.account}})}});

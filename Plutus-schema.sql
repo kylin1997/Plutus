@@ -1,10 +1,10 @@
--- Plutus fresh database draft v2. Not a migration for deployed databases.
+-- Plutus fresh database draft v3. Not a migration for deployed databases.
 -- Local-first working tables + confirmed projection + durable outbox.
 -- App is the sole writer; CLI uses read-only WAL transactions.
 PRAGMA foreign_keys=ON;
 PRAGMA journal_mode=WAL;
 CREATE TABLE schema_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
-INSERT INTO schema_meta VALUES('schema_version','2-draft');
+INSERT INTO schema_meta VALUES('schema_version','3-draft');
 CREATE TABLE ledger(id TEXT PRIMARY KEY,name TEXT NOT NULL CHECK(length(trim(name))>0),base_currency TEXT NOT NULL DEFAULT 'CNY' CHECK(base_currency='CNY'),time_zone TEXT NOT NULL);
 CREATE TABLE investment_group(id TEXT PRIMARY KEY,ledger_id TEXT NOT NULL REFERENCES ledger(id),name TEXT NOT NULL,cloud_change_tag TEXT);
 CREATE TABLE account(
@@ -16,7 +16,7 @@ CREATE TABLE account(
  cash_minor INTEGER CHECK(cash_minor IS NULL OR (typeof(cash_minor)='integer' AND cash_minor>=0 AND cash_minor<=balance_minor)),
  investment_group_id TEXT REFERENCES investment_group(id),note TEXT,archived_at TEXT,
  local_revision INTEGER NOT NULL DEFAULT 0,
- cloud_change_tag TEXT,created_at TEXT NOT NULL,last_recorded_at TEXT NOT NULL,last_confirmed_at TEXT,
+ cloud_change_tag TEXT,created_at TEXT NOT NULL,last_recorded_at TEXT NOT NULL,last_checked_at TEXT,last_confirmed_at TEXT,
  sync_state TEXT NOT NULL DEFAULT 'pending' CHECK(sync_state IN('synced','pending','failed','conflict')),
  CHECK((investment_mode='simple' AND cash_minor IS NULL) OR
        (category='investment' AND investment_mode='detail' AND cash_minor IS NOT NULL))
@@ -24,9 +24,10 @@ CREATE TABLE account(
 CREATE INDEX account_by_category ON account(ledger_id,category,archived_at);
 CREATE TABLE balance_change(
  id TEXT PRIMARY KEY,operation_id TEXT NOT NULL,account_id TEXT NOT NULL REFERENCES account(id),
- kind TEXT NOT NULL CHECK(kind IN('opening','adjustment','check','resolution')),
+ kind TEXT NOT NULL CHECK(kind IN('opening','adjustment','correction','check','resolution')),
  before_minor INTEGER CHECK(before_minor IS NULL OR (typeof(before_minor)='integer' AND before_minor>=0)),
  after_minor INTEGER NOT NULL CHECK(typeof(after_minor)='integer' AND after_minor>=0),
+ checked INTEGER NOT NULL DEFAULT 0 CHECK(checked IN(0,1)),
  recorded_at TEXT NOT NULL,confirmed_at TEXT,note TEXT,
  state TEXT NOT NULL CHECK(state IN('pending','confirmed','conflict','superseded')),
  UNIQUE(operation_id,account_id),CHECK((kind='opening' AND before_minor IS NULL) OR (kind<>'opening' AND before_minor IS NOT NULL))
@@ -34,7 +35,7 @@ CREATE TABLE balance_change(
 CREATE INDEX balance_by_time ON balance_change(account_id,confirmed_at,recorded_at);
 CREATE TABLE account_change(
  id TEXT PRIMARY KEY,operation_id TEXT NOT NULL,account_id TEXT NOT NULL REFERENCES account(id),
- name TEXT NOT NULL,category TEXT NOT NULL,subtype TEXT NOT NULL,currency TEXT NOT NULL,archived_at TEXT,
+ name TEXT NOT NULL,category TEXT NOT NULL,subtype TEXT NOT NULL,currency TEXT NOT NULL,institution TEXT,archived_at TEXT,
  details_json TEXT CHECK(details_json IS NULL OR json_valid(details_json)),
  recorded_at TEXT NOT NULL,confirmed_at TEXT,state TEXT NOT NULL CHECK(state IN('pending','confirmed','conflict','superseded')),
  UNIQUE(operation_id,account_id)
@@ -56,7 +57,7 @@ CREATE INDEX deposit_by_account ON term_deposit(account_id,closed_at,due_date);
 CREATE TABLE holding(
  id TEXT PRIMARY KEY,account_id TEXT NOT NULL REFERENCES account(id),
  name TEXT NOT NULL CHECK(length(trim(name))>0),code TEXT,subtype TEXT NOT NULL,
- quantity TEXT NOT NULL,cost_price TEXT NOT NULL,current_price TEXT NOT NULL,
+ quantity TEXT NOT NULL,cost_price TEXT,current_price TEXT NOT NULL,
  archived_at TEXT
 );
 CREATE INDEX holding_by_account ON holding(account_id,archived_at);
@@ -105,4 +106,10 @@ CREATE TABLE sync_conflict(
 );
 CREATE TABLE local_sync_status(ledger_id TEXT PRIMARY KEY REFERENCES ledger(id),last_successful_fetch_at TEXT,last_successful_push_at TEXT,last_error TEXT);
 CREATE VIEW current_category_total AS SELECT ledger_id,category,SUM(balance_minor) AS amount_minor FROM account WHERE archived_at IS NULL GROUP BY ledger_id,category;
+CREATE VIEW current_institution_total AS
+ SELECT ledger_id,NULLIF(trim(institution),'') AS institution,
+   SUM(CASE WHEN category='liability' THEN 0 ELSE balance_minor END) AS assets_minor,
+   SUM(CASE WHEN category='liability' THEN balance_minor ELSE 0 END) AS debt_minor,
+   SUM(CASE WHEN category='liability' THEN -balance_minor ELSE balance_minor END) AS net_minor
+ FROM account WHERE archived_at IS NULL GROUP BY ledger_id,NULLIF(trim(institution),'');
 CREATE VIEW annual_plan_totals AS SELECT plan_id,kind,SUM(amount_minor*CASE frequency WHEN 'monthly' THEN end_month-start_month+1 ELSE 1 END) AS amount_minor FROM plan_item GROUP BY plan_id,kind;

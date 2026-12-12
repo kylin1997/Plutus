@@ -55,10 +55,10 @@ React 通过 Tauri invoke 调用 Rust 的业务命令。Rust 返回已保存视�
 
 | 计划接口 | 输入与结果 |
 | --- | --- |
-| `get_overview`、`list_accounts`、`get_history` | 查询条件与 `working\|confirmed` 视图；返回账户、历史和同步状态 |
-| `create_account`、`record_balance` | 传入操作 ID 和余额（分）。新建时传入名称、大类和账户类型，Rust 按[账户分类表](Plutus-需求草案.md#4-建账与余额)校验组合。更新时传入账户 ID 和预期本机修订号。返回已保存账户或明确错误 |
-| `save_deposit`、`settle_deposit` | 存单、资金来源或到期处理方式、实收利息和预期账户修订号。返回活期与定期合计 |
-| `save_investment` | 简易总额或明细现金与持仓、可选收益快照、预期账户修订号。返回账户总额与更新后的明细 |
+| `get_overview`、`list_accounts`、`get_history` | 查询条件与 `working\|confirmed` 视图；返回账户、机构汇总、最近核对时间、历史和同步状态 |
+| `create_account`、`record_balance` | 传入操作 ID 和余额（分）。新建时传入名称、大类和账户类型，Rust 按[账户分类表](Plutus-需求草案.md#4-建账与余额)校验组合。更新时传入账户 ID、是否更正、是否整户核对和预期本机修订号。返回已保存账户或明确错误 |
+| `save_deposit`、`settle_deposit` | 存单、资金来源或支取与转存方式、支取本金、到账款是否已计入活期、实收利息和预期账户修订号。返回活期与定期合计 |
+| `save_investment` | 简易总额或核对完成的现金与持仓（成本价可空）、可选收益快照、预期账户修订号。返回账户总额与更新后的明细 |
 | `get_sync_status`、`request_sync`、`resolve_conflict` | 查询状态、触发一次检查、带账户 ID 和已核对的本机修订号及云端版本提交冲突选择 |
 
 一次本机写入以操作 ID 去重。写入校验失败时，UI 保留草稿。事务成功后，UI 可立即显示本机余额与待同步状态。iCloud 确认后，Rust 在同一事务更新操作状态、确认投影和版本，再通知界面刷新。写入与回执的完整分支见 [同步与冲突](Plutus-同步与冲突.md)。

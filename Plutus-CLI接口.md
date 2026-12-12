@@ -7,11 +7,11 @@
 | 命令 | 当前输出 |
 | --- | --- |
 | `plutus status --json` | 格式版本、读取时间、最近拉取与上传时间、待同步和冲突数量 |
-| `plutus accounts --json` | 账户名称、大类、类型、余额和同步状态。储蓄卡附活期余额和定期明细。可加 `--include-archived` |
-| `plutus summary --json` | 资产、负债、净资产、分类合计和资产占比 |
+| `plutus accounts --json` | 账户名称、银行或机构、大类、类型、余额、最近核对时间和同步状态。储蓄卡附活期余额和定期明细。可加 `--include-archived` |
+| `plutus summary --json` | 资产、负债、净资产、分类合计、资产占比和按机构汇总的资产、负债与净额 |
 | `plutus history --account ID --from DATE --to DATE --json` | 余额和账户属性事件；可加 `--include-superseded` |
 | `plutus report --month YYYY-MM --json` | 按云端确认时间还原月末资产；本机待同步变化单列 |
-| `plutus investments --json` | 账户模式、总额、明细账户现金与持仓、持仓盈亏、机构累计收益快照。缺失收益为 null |
+| `plutus investments --json` | 账户模式、总额、明细账户现金与持仓、持仓盈亏、机构累计收益快照。成本未知时成本和盈亏为 null，市值保留。缺失收益为 null |
 | `plutus cashflow --year YYYY --json` | 年度计划与折算后的预计收入、支出、结余 |
 | `plutus policies --json` | 保单信息与缴费日 |
 | `plutus sync-status --json` | 与 status 相同，不自动解决冲突 |

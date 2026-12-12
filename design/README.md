@@ -14,10 +14,12 @@
 | iPhone | [现金与存款](02-iphone-onboarding.png) | [网络帐户 · 支付宝](19-iphone-add-account.png) |
 | Mac | [投资](13-mac-onboarding.png) | [贵金属 · 积存金](20-mac-add-account.png) |
 
+[按银行或机构汇总](26-mac-bank.png)展示各机构的资产、负债和净额，可返回类别视图。
+
 ## 存款与投资
 
-- [储蓄卡明细](24-iphone-savings.png)显示活期和定期本金。点开[定期存单](25-iphone-term.png)核对利息、取回或转存。
-- [Mac 投资管理](21-mac-investment.png)同时展示简易和明细账户。点选黄金可在 [Mac](22-mac-gold.png) 或 [iPhone](23-iphone-gold.png) 上核对克数、成本价、现价和盈亏。
+- [储蓄卡明细](24-iphone-savings.png)显示活期和定期本金。点开[定期存单](25-iphone-term.png)核对利息、支取或转存。[部分支取](27-iphone-withdraw.png)可预览活期、剩余定期和合计。
+- [Mac 投资管理](21-mac-investment.png)同时展示简易和明细账户。点选黄金可在 [Mac](22-mac-gold.png) 或 [iPhone](23-iphone-gold.png) 上核对克数、成本价、现价和盈亏。成本可留空。[切换模式时的明细草稿](28-mac-draft.png)在确认前不改变原余额。
 
 ## 图片概览
 - [iPhone：总览 / 五步建账 / 投资](iphone-core.png)

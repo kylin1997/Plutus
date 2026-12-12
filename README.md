@@ -1,10 +1,56 @@
 # Plutus
 
-一个人的家庭财务助手，面向 iPhone 与 Mac。产品分三个阶段：看清家庭财务现状、做智能投资分析、制定家庭财务计划。当前只评审第一阶段。
+Plutus 供一个人盘点家庭资产与负债。第一阶段支持建账、核对余额、查看持仓和维护固定开支。智能投资分析和家庭财务计划分两期后续开发。
 
-当前处于设计评审。计划采用 **Tauri 2 + React + shadcn/ui**，用同一套组件支持 iPhone 底栏与 Mac 分栏。架构和 Apple 平台验证事项见 [Tauri 2 技术设计](Plutus-技术设计-Tauri2.md)。
+应用使用 Tauri 2、React 和 Rust。Mac 使用侧栏和账户分栏，iPhone 使用底栏和单账户详情。两端都先把余额和变动历史写入本机 SQLite。
 
-离线可编辑，先写入本机 SQLite。联网且 iCloud 可用时自动按业务记录同步。同一账户跨设备冲突时保留两份供确认。Mac 只读 CLI 供 agent 查询，返回数据时间与待同步状态。
+## 在 Mac 上安装本机版
+
+需要 macOS 14 或更新版本。安装包同时包含 Apple 芯片和 Intel 版本。测试包使用临时签名，未经过 Apple 公证。
+
+1. 在 [Mac 构建记录](https://github.com/kylin1997/Plutus/actions/workflows/mac-package.yml)中打开成功的运行，下载并解压 `Plutus-Mac-universal`。
+2. 在解压目录运行 `shasum -a 256 -c Plutus-0.1.0-universal.dmg.sha256`。确认结果为 `OK`。
+3. 打开 DMG，把 Plutus 拖到“应用程序”。首次打开后，从**添加账户**开始建账。
+4. 如果 macOS 阻止打开，先核对来源和校验和。确认可信后，在**系统设置**的**隐私与安全性**中为 Plutus 选择**仍要打开**。
+
+本机版不连接 iCloud。先用虚构数据试用。真实同步需要签名、CloudKit 容器和同一 Apple 账户下的设备验证。
+
+## 读取或备份账本
+
+Mac 账本位于 `~/Library/Application Support/com.plutus.ledger/ledger.sqlite`。应用是唯一写入者。请勿把正在使用的数据库放进同步目录。
+
+首次打开应用后，agent 可以通过只读 CLI 查询本机账本。金额字段以分为单位。界面上的金额遮罩不会隐藏命令输出。
+
+```sh
+cli=/Applications/Plutus.app/Contents/Helpers/plutus
+"$cli" summary --json
+"$cli" accounts --json
+"$cli" history --json
+"$cli" expenses --year 2026 --json
+```
+
+本机版请查看默认的 `working` 视图。未上传的操作计入 `pending_count`。`confirmed` 只包含云端已确认的数据。
+
+在**数据与设置**中导出 JSON 备份或 CSV 摘要。文件包含真实金额，请妥善保存。恢复账本时选择 JSON，核对预览后再确认。已有记录默认跳过。恢复到新账户的旧历史保留在导入设备。CSV 仅包含当前账户摘要，不能用来恢复持仓和定期明细。
+
+## 运行校验与构建
+
+安装 Node 24、稳定版 Rust 和 Xcode 后，在 Mac 上运行以下命令。
+
+```sh
+npm ci
+npx playwright install chromium
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+bash scripts/package-mac.sh
+```
+
+脚本先运行 [plutus-verify](skills/plutus-verify/SKILL.md)，通过后才生成 `release/` 下的 DMG 和校验和。单独校验用 `bash skills/plutus-verify/verify.sh`。本机开发用 `npm run tauri -- dev`。开发版也使用同一账本目录，请先备份。
+
+### 验证 Apple 平台
+
+在 Mac 上运行 `npm run tauri -- ios init --ci` 生成本地 Xcode 工程。用 `npm run tauri -- ios dev` 启动模拟器。模拟器编译和浏览器窄屏检查不覆盖 iPhone 真机的键盘、VoiceOver 和同步体验。
+
+自动同步使用 `cloudkit` 功能开关和 [CloudKit 权限清单](ledger/apple/Plutus.entitlements)。签名团队须能使用 `com.plutus.ledger` 和 `iCloud.com.plutus.ledger`。为签名构建配置匹配的描述文件、iCloud 权限和容器环境。开发容器中的私有区域 `PlutusLedger` 保存 `PlutusHead` 和 `PlutusChange`。生产环境需先部署对应记录类型。应用在保存后、回到前台、恢复网络和前台定时检查时同步。同一账户存在两个版本时，在**数据与设置**核对并选择。
 
 ## 先看设计截图
 
@@ -37,9 +83,3 @@ Mac 评审可直接查看[最新总览截图](design/17-mac-overview-first-scree
 界面方向已由用户确认（2026-12-01）。
 
 Mac 总览先展示净资产、总资产和总负债，再并排显示资产构成与负债构成。固定开支仅在当年生效，按月付、年付分别汇总，可从首页进入各自的明细。[Mac 评审回归](Plutus-功能与验收.md#mac-评审回归)
-
-## 当前验证状态
-
-v3 原型已在 iPhone 和 Mac 两种布局检查新增账户、更新余额、离线显示和冲突选择。Tauri 实现等设计评审后开始。双平台运行、CloudKit 权限及自动同步、签名版 CLI 读取属于后续验证。
-
-现有 SwiftUI 草稿和 Python CLI 是早期工程材料。新方案继续使用已定义的 schema、金额口径和 CLI 接口。pstack 阶段依赖与验证证据列在 [开发计划](Plutus-开发计划.md)。

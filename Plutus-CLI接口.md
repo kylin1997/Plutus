@@ -1,6 +1,6 @@
 # Plutus CLI 接口
 
-最终的 `plutus` 设计为独立 Rust 只读程序，与 App 共享查询与 JSON 语义。它查询本机 SQLite 一致快照，无需应用在运行或联网。已有 `bin/plutus` 是 Python 3.9 以上的接口验证实现。
+Mac 安装包包含独立的 Rust 只读程序 `/Applications/Plutus.app/Contents/Helpers/plutus`。首次运行应用并建立账本后，CLI 可离线读取 SQLite 一致快照。应用关闭时也能读取。下表使用简写 `plutus`。
 
 ## 命令
 
@@ -10,21 +10,21 @@
 | `plutus accounts --json` | 账户名称、银行或机构、大类、类型、余额、最近核对时间和同步状态。储蓄卡附活期余额和定期明细。可加 `--include-archived` |
 | `plutus summary --json` | 资产、负债、净资产、分类合计、资产占比和按机构汇总的资产、负债与净额 |
 | `plutus history --account ID --from DATE --to DATE --json` | 余额和账户属性事件；可加 `--include-superseded` |
-| `plutus report --month YYYY-MM --json` | 按云端确认时间还原月末资产；本机待同步变化单列 |
+| `plutus expenses --year YYYY --json` | 读取指定年度的固定开支和折算合计 |
 | `plutus investments --json` | 账户模式、总额、明细账户现金与持仓、持仓盈亏、机构累计收益快照。成本未知时成本和盈亏为 null，市值保留。缺失收益为 null |
 | `plutus cashflow --year YYYY --json` | 年度计划与折算后的预计收入、支出、结余 |
 | `plutus policies --json` | 保单信息与缴费日 |
 | `plutus sync-status --json` | 与 status 相同，不自动解决冲突 |
 
-存单和持仓字段为目标接口设计。投资、现金流和保单命令可读取已有 schema 数据。对应原生录入与同步尚未实现，这些命令不证明完整模块可用。保单的年度计划关联摘要和冲突详情属于后续完善内容。
+第一阶段能在应用中维护存款、投资账户、持仓和固定开支。现金流和保单命令可读取现有表中的数据。完整规划、保单管理、收益快照录入和月报属于后续阶段。
 
 ## 共享参数与输出
 
-参数放在子命令之后。`--database PATH` 指定 SQLite 来源。现有 Python CLI 默认读 `~/Library/Application Support/Plutus/ledger.sqlite`。Tauri 版将根据最终应用标识定位开发版账本；若分发权限隔离账本，则读取用户授权目录中的 SQLite 查询快照，并返回快照生成时间。两种路径的分发验证见 [Tauri 2 技术设计](Plutus-技术设计-Tauri2.md)。JSON 是默认输出，`--json` 可显式声明。
+参数放在子命令之后。`--database PATH` 指定 SQLite 来源。默认使用 `~/Library/Application Support/com.plutus.ledger/ledger.sqlite`。JSON 是默认输出，`--json` 可显式声明。
 
 `--projection working` 是默认值，包含本机已保存但未同步的余额。`--projection confirmed` 查询已确认的账户投影。当前投资、现金流和保单命令拒绝 confirmed 参数，返回退出码 2。它们尚未实现已确认投影。
 
-日期采用 `YYYY-MM-DD`，按账本时区解释，起止日期均包含当天。月报按账本时区的月边界查询云端确认历史；首月没有上月数据时，变化量为 null。
+日期采用 `YYYY-MM-DD`，按账本时区解释，起止日期均包含当天。从备份恢复的旧余额历史标有 `imported`，只出现在工作视图。
 
 每次查询返回 `schema_version`、`projection`、`local_read_at`、`last_successful_sync_at`、`last_successful_fetch_at`、`last_successful_push_at`、`pending_count`、`failed_count`、`conflict_count`、`is_provisional` 和 `data`。`last_successful_sync_at` 当前指最近成功拉取，上传时间单独保留。
 
@@ -41,8 +41,8 @@
 | 3 | 数据库不存在或不可读取，不创建文件 |
 | 4 | 格式版本不兼容或数据库损坏 |
 
-stdout 仅输出查询结果。业务诊断通过 stderr 输出 JSON；命令行解析错误使用 argparse 的 stderr 文本。CLI 不向外部发送数据。
+查询结果写入 stdout。错误以 JSON 写入 stderr。CLI 不向外部发送数据。获得账本读取权限的 agent 可以读取未遮罩的金额。
 
-## 验证边界
+## 验证
 
-现有 CLI 测试使用 Python 构造的数据库检查读写并存、月边界和确认投影隔离。后续验收用签名的 Tauri 应用实际新增、修改并重开账本，再在终端用独立 CLI 查询。读取权限、金额字符串及待同步提示都要核对。
+运行 `cargo test --locked --manifest-path ledger/Cargo.toml --test cli`。测试覆盖只读权限、工作与确认视图、持仓估值、日期过滤和错误处理。[校验技能](skills/plutus-verify/SKILL.md)另用同一账本检查界面与 CLI 汇总。

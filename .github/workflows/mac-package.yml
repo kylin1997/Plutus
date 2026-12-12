@@ -2,6 +2,7 @@ name: Plutus Mac verification and package
 on:
   push:
     branches: [feature/plutus-ledger]
+    paths-ignore: ["**/*.md"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,19 +31,13 @@ jobs:
             ledger
             src-tauri
           cache-on-failure: true
-      - name: Test ledger, CLI and CloudKit bridge
-        if: hashFiles('ledger/Cargo.lock') != ''
-        run: cargo test --locked --manifest-path ledger/Cargo.toml --features cloudkit
-      - name: Check Apple app bridge
-        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --features cloudkit
-      - name: Compile app and verify native package
-        if: hashFiles('src/main.tsx') != ''
+      - name: Install locked frontend and browser
         run: |
           npm ci
-          npm run build
-          bash scripts/package-mac.sh
+          npx playwright install chromium
+      - name: Verify ledger, browser workflows, Apple bridge and build Mac package
+        run: bash scripts/package-mac.sh
       - uses: actions/upload-artifact@v4
-        if: hashFiles('src/main.tsx') != ''
         with:
           name: Plutus-Mac-universal
           path: |

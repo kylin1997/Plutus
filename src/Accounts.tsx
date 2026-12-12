@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, TouchEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, ChartNoAxesColumn, CreditCard, House,
@@ -263,15 +263,20 @@ function Review({ ledger, hidden, save, onDone }: PageProps & {onDone: () => voi
   const ids = queue.filter(id => byId.has(id))
   const checked = [...states.values()].filter(status => status === '已核对').length
   const skipped = states.size - checked
+  const pendingFocus = useRef<string | null | undefined>(undefined)
+  useLayoutEffect(() => {
+    if (editing || pendingFocus.current === undefined) return
+    const next = pendingFocus.current ? controls.current.get(pendingFocus.current) : null
+    pendingFocus.current = undefined
+    const target = next ?? done.current
+    target?.focus()
+  }, [states, editing])
+
   function advance(id: string, status: ReviewState) {
     const remaining = ids.filter(next => id !== next && !states.has(next))
-    const nextId = remaining.find(next => ids.indexOf(next) > ids.indexOf(id)) ?? remaining[0]
+    pendingFocus.current = remaining.find(next => ids.indexOf(next) > ids.indexOf(id)) ?? remaining[0] ?? null
     setStates(new Map(states).set(id,status))
     setEditing(null)
-    requestAnimationFrame(() => {
-      if (nextId) controls.current.get(nextId)?.focus()
-      else done.current?.focus()
-    })
   }
   return <section className="account-page">
     <div className="account-header">

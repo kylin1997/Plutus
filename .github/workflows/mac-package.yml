@@ -24,18 +24,25 @@ jobs:
           xcodebuild -version
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           xcrun --sdk macosx --show-sdk-version
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            ledger
+            src-tauri
+          cache-on-failure: true
       - name: Test ledger, CLI and CloudKit bridge
         if: hashFiles('ledger/Cargo.lock') != ''
         run: cargo test --locked --manifest-path ledger/Cargo.toml --features cloudkit
+      - name: Check Apple app bridge
+        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --features cloudkit
       - name: Compile app and verify native package
-        if: hashFiles('src-tauri/Cargo.toml') != ''
+        if: hashFiles('src/main.tsx') != ''
         run: |
           npm ci
           npm run build
-          cargo check --manifest-path src-tauri/Cargo.toml --features cloudkit
           bash scripts/package-mac.sh
       - uses: actions/upload-artifact@v4
-        if: hashFiles('src-tauri/Cargo.toml') != ''
+        if: hashFiles('src/main.tsx') != ''
         with:
           name: Plutus-Mac-universal
           path: |

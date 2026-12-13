@@ -1,6 +1,9 @@
 //! Read-only queries over one consistent local ledger snapshot.
 use chrono::{NaiveDate, Utc};
-use plutus_ledger::{valuation, Account, Holding};
+use plutus_ledger::{
+    storage::{Location, DATABASE},
+    valuation, Account, Holding,
+};
 use rusqlite::{types::ValueRef, Connection, OpenFlags, Params};
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, env, path::PathBuf, process::ExitCode, time::Duration};
@@ -16,7 +19,7 @@ const USAGE: &str =
 #[derive(Default)]
 struct Options {
     command: String,
-    database: PathBuf,
+    database: Option<PathBuf>,
     confirmed: bool,
     archived: bool,
     superseded: bool,
@@ -104,11 +107,7 @@ fn parse() -> Result<Options, &'static str> {
     {
         return Err(USAGE);
     }
-    options.database = match database {
-        Some(path) => path,
-        None => PathBuf::from(env::var_os("HOME").ok_or("Use --database PATH")?)
-            .join("Library/Application Support/com.plutus.ledger/ledger.sqlite"),
-    };
+    options.database = database;
     Ok(options)
 }
 
@@ -475,10 +474,20 @@ fn run() -> Result<Value, (u8, &'static str)> {
     let options = parse().map_err(|msg| (2, msg))?;
     let unavailable = (3, "Local ledger not found or unreadable");
     let incompatible = (4, "Database format is unsupported or damaged");
-    if !options.database.is_file() {
+    let database = match &options.database {
+        Some(path) => path.clone(),
+        None => {
+            let home = PathBuf::from(env::var_os("HOME").ok_or(unavailable)?);
+            Location::mac(&home)
+                .active_dir()
+                .map_err(|_| unavailable)?
+                .join(DATABASE)
+        }
+    };
+    if !database.is_file() {
         return Err(unavailable);
     }
-    let mut db = Connection::open_with_flags(&options.database, OpenFlags::SQLITE_OPEN_READ_ONLY)
+    let mut db = Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(|_| unavailable)?;
     db.busy_timeout(Duration::from_secs(3))
         .map_err(|_| unavailable)?;

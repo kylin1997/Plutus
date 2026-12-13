@@ -4,6 +4,7 @@ mod model;
 mod read;
 mod transfer;
 pub use transfer::export;
+pub mod storage;
 pub mod sync;
 
 pub use model::{valuation, Account, Deposit, Expense, Holding};
@@ -13,7 +14,7 @@ use anyhow::{ensure, Result};
 use chrono::{SecondsFormat, Utc};
 use model::{Change, Settlement};
 use read::{read_account, read_details};
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{params, Connection, OpenFlags, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
 use std::path::Path;
 use uuid::Uuid;
@@ -21,14 +22,22 @@ use uuid::Uuid;
 const SCHEMA: &str = include_str!("../../Plutus-schema.sql");
 
 pub fn open(path: &Path) -> Result<Connection, String> {
-    init(path).map_err(|e| e.to_string())
+    open_impl(path, true).map_err(|e| e.to_string())
 }
 
-fn init(path: &Path) -> Result<Connection> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    let mut db = Connection::open(path)?;
+pub fn open_existing(path: &Path) -> Result<Connection, String> {
+    open_impl(path, false).map_err(|e| e.to_string())
+}
+
+fn open_impl(path: &Path, create: bool) -> Result<Connection> {
+    let mut db = if create {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        Connection::open(path)?
+    } else {
+        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?
+    };
     db.busy_timeout(std::time::Duration::from_secs(4))?;
     db.execute_batch("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;

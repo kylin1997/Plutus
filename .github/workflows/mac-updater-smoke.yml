@@ -1,0 +1,34 @@
+name: Plutus Mac online update smoke
+on:
+  pull_request:
+    branches: [feature/plutus-data-directory, main]
+    paths-ignore: ["**/*.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: plutus-updater-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  update:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Apple targets and signature verifier
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          command -v minisign || brew install minisign
+          npm ci
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: updater-smoke-mac-v1
+          workspaces: |
+            ledger
+            src-tauri
+          cache-on-failure: true
+      - name: Install a signed update and reopen a custom ledger
+        run: python3 scripts/check-mac-updater.py

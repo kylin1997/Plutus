@@ -69,6 +69,13 @@ impl Store {
         let result = install();
         if result.is_err() {
             self.installing_update.store(false, Ordering::Release);
+        } else {
+            let open_ledger = self
+                .storage
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
+            drop(open_ledger);
         }
         result
     }

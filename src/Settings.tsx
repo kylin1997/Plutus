@@ -12,9 +12,10 @@ export type StorageLocation = {
 type Destination = { directory: string; from: string }
 type MigrationResult = { directory: string; cleanup_warning: string | null }
 
-export default function Settings({ storage, onMoved, children }: {
+export default function Settings({ storage, onMoved, softwareUpdate, children }: {
   storage?: StorageLocation
   onMoved: (directory: string) => void
+  softwareUpdate?: ReactNode
   children: ReactNode
 }) {
   const [destination, setDestination] = useState<Destination>()
@@ -91,6 +92,7 @@ export default function Settings({ storage, onMoved, children }: {
       </section>}
       {children}
     </section>
+    {softwareUpdate}
     {destination && <Modal title="迁移账本与配置" onClose={closeConfirmation}>
       <dl className="migration-paths">
         <dt>原目录</dt><dd>{destination.from}</dd>

@@ -78,6 +78,14 @@ dialog::backdrop{background:#171c304a}
 .file-picker{position:absolute;width:1px!important;height:1px;opacity:0}
 .conflict{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}
 .settings-data > h2 { margin-bottom: 12px; }
+.software-update { margin-top: 16px; }
+.software-update progress { width: 100%; accent-color: var(--blue); }
+.software-update dialog .dialog-header button { display: none; }
+.update-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+}
 .storage-location dl, .migration-paths {
   display: grid;
   gap: 4px 12px;

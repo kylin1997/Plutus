@@ -5,17 +5,22 @@ import { ChartNoAxesCombined, Cloud, Database, Eye, EyeOff, History, House, Sett
 import './style.css'
 import Accounts from './Accounts'
 import { Overview, Investments, type OpenAccounts } from './Overview'
+import Settings, { type StorageLocation } from './Settings'
 import Transfer from './Transfer'
 import { Button } from './ui'
 import { amount, type Change, type Category, type Ledger, type Save } from './types'
 
 const pages=[
   ['overview','总览',House],['accounts','全部资产',Wallet],['invest','投资管理',ChartNoAxesCombined],
-  ['history','变动历史',History],['settings','数据与设置',Settings2]
+  ['history','变动历史',History],['settings','设置',Settings2]
 ] as const
 type Page=typeof pages[number][0]
 type Conflict={id:string;local:Change;remote:Change;base:Change|null;local_at:string;remote_at:string}
-type Data=Ledger & {cloud:boolean;conflicts:Conflict[]}
+type Data=Ledger & {cloud:boolean;conflicts:Conflict[];storage?:StorageLocation}
+
+function legacyPrivacy() {
+  return localStorage.getItem('privacy') === 'true'
+}
 function describe(c:Change,hidden:boolean){
   if('expense' in c)return c.expense.name+' · '+(c.expense.deleted?'已删除':amount(c.expense.amount,hidden)+' 元')
   const a=c.account
@@ -28,18 +33,70 @@ function App(){
   const [filter,setFilter]=useState<Category|'all'>('all')
   const [focus,setFocus]=useState<string>()
   const [action,setAction]=useState<'new'|'review'|null>(null)
-  const [hidden,setHidden]=useState(localStorage.getItem('privacy')==='true')
+  const [browserHidden, setBrowserHidden] = useState(legacyPrivacy)
+  const [privacySaving, setPrivacySaving] = useState(false)
+  const [privacyError, setPrivacyError] = useState('')
   const [ledger,setLedger]=useState<Data>()
   const [error,setError]=useState('')
   const [syncError,setSyncError]=useState('')
   const [syncing,setSyncing]=useState(false)
   const [search,setSearch]=useState('')
   const activeSync=useRef(false)
+  const loadSequence = useRef(0)
   const main=useRef<HTMLElement>(null)
+  const hidden = ledger?.storage?.hidden_amounts ?? browserHidden
   const reload=useCallback(async()=>{
-    try{setLedger(await invoke<Data>('load_ledger'));setError('')}
-    catch(err){setError('读取账本失败 · '+String(err))}
+    const sequence = ++loadSequence.current
+    try {
+      const data = await invoke<Data>('load_ledger')
+      if (sequence !== loadSequence.current) return
+      if (data.storage?.hidden_amounts === null) {
+        const previous = legacyPrivacy()
+        try {
+          await invoke('set_amount_visibility', { hidden: previous })
+          data.storage.hidden_amounts = previous
+        } catch (err) {
+          if (sequence === loadSequence.current) setPrivacyError('保存金额显示设置失败 · ' + String(err))
+        }
+      }
+      if (sequence !== loadSequence.current) return
+      setLedger(data)
+      setError('')
+    } catch (err) {
+      if (sequence === loadSequence.current) setError('读取账本失败 · ' + String(err))
+    }
   },[])
+
+  async function togglePrivacy() {
+    const next = !hidden
+    setPrivacyError('')
+    if (!ledger?.storage) {
+      setBrowserHidden(next)
+      localStorage.setItem('privacy', String(next))
+      return
+    }
+    setPrivacySaving(true)
+    try {
+      await invoke('set_amount_visibility', { hidden: next })
+      setLedger(current => current?.storage ? {
+        ...current,
+        storage: { ...current.storage, hidden_amounts: next },
+      } : current)
+      await reload()
+    } catch (err) {
+      setPrivacyError('保存金额显示设置失败 · ' + String(err))
+    } finally {
+      setPrivacySaving(false)
+    }
+  }
+
+  function refreshLocation(directory: string) {
+    setLedger(current => current?.storage ? {
+      ...current,
+      storage: { ...current.storage, directory },
+    } : current)
+    void reload()
+  }
   const synchronize=useCallback(async()=>{
     if(activeSync.current)return
     activeSync.current=true
@@ -94,9 +151,10 @@ function App(){
     <main ref={main}>
       <div className="toolbar">
         <button onClick={()=>go('settings')}>我的家庭账本 · CNY</button>
-        <Button variant="ghost" onClick={()=>{setHidden(!hidden);localStorage.setItem('privacy',String(!hidden))}} aria-label={hidden?'显示金额':'隐藏金额'}>{hidden?<EyeOff/>:<Eye/>}</Button>
+        <Button variant="ghost" disabled={privacySaving} onClick={togglePrivacy} aria-label={hidden?'显示金额':'隐藏金额'}>{hidden?<EyeOff/>:<Eye/>}</Button>
       </div>
       {error&&<div role="alert">{error}<Button onClick={reload}>重试</Button></div>}
+      {privacyError && <p role="alert">{privacyError}</p>}
       {page!=='settings'&&(syncError||ledger.conflicts.length>0)&&<Button variant="outline" onClick={()=>go('settings')}>{syncLabel} · 查看详情</Button>}
       {page==='overview'&&<Overview {...props} open={open}/>}
       {page==='accounts'&&<Accounts key={focus} {...props} action={action} onAction={setAction} focusId={focus} filter={filter} onFilter={setFilter}/>}
@@ -110,8 +168,7 @@ function App(){
             <strong>{entry.before!==null&&amount(entry.before,hidden)+' → '}{amount(entry.after,hidden)} 元</strong>
           </div>)}
       </>}
-      {page==='settings'&&<>
-        <h1>数据与设置</h1>
+      {page==='settings'&&<Settings storage={ledger.storage} onMoved={refreshLocation}>
         <section className="card"><h2>{syncLabel}</h2>
           <p className="muted">{ledger.cloud?'本机保存后自动同步至 iCloud。':'数据保存在本机 SQLite。此版本仅提供本机读写，iCloud 同步需要带 Apple 授权的版本。'}</p>
           {ledger.cloud&&<Button disabled={syncing} onClick={synchronize}>检查同步</Button>}
@@ -124,7 +181,7 @@ function App(){
           </div>)}
         </section>
         <Transfer {...props}/>
-      </>}
+      </Settings>}
     </main>
   </div>
 }

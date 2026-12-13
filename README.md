@@ -17,9 +17,9 @@ Plutus 供一个人盘点家庭资产与负债。第一阶段支持建账、核�
 
 ## 读取或备份账本
 
-Mac 账本位于 `~/Library/Application Support/com.plutus.ledger/ledger.sqlite`。应用是唯一写入者。请勿把正在使用的数据库放进同步目录。
+Mac 默认在 `~/Library/Application Support/com.plutus.ledger` 保存账本和配置。在**设置 → 数据**中可选择空文件夹或恢复默认。Plutus 校验并启用新目录后会删除原账本和配置，并在原目录清空时一并删除目录。其他文件会保留。应用是唯一写入者。请将备份与正在使用的账本分开存放。
 
-首次打开应用后，agent 可以通过只读 CLI 查询本机账本。金额字段以分为单位。界面上的金额遮罩不会隐藏命令输出。
+首次打开应用后，agent 可以通过只读 CLI 查询本机账本。CLI 默认跟随应用当前目录，`--database PATH` 可读取指定账本。金额字段以分为单位。界面上的金额遮罩不会隐藏命令输出。
 
 ```sh
 cli=/Applications/Plutus.app/Contents/Helpers/plutus
@@ -31,7 +31,7 @@ cli=/Applications/Plutus.app/Contents/Helpers/plutus
 
 本机版请查看默认的 `working` 视图。未上传的操作计入 `pending_count`。`confirmed` 只包含云端已确认的数据。
 
-在**数据与设置**中导出 JSON 备份或 CSV 摘要。文件包含真实金额，请妥善保存。恢复账本时选择 JSON，核对预览后再确认。已有记录默认跳过。恢复到新账户的旧历史保留在导入设备。CSV 仅包含当前账户摘要，不能用来恢复持仓和定期明细。
+在**设置 → 数据**中导出 JSON 备份或 CSV 摘要。文件包含真实金额，请妥善保存。恢复账本时选择 JSON，核对预览后再确认。已有记录默认跳过。恢复到新账户的旧历史保留在导入设备。CSV 仅包含当前账户摘要，不能用来恢复持仓和定期明细。
 
 ## 运行校验与构建
 
@@ -50,7 +50,7 @@ bash scripts/package-mac.sh
 
 在 Mac 上运行 `npm run tauri -- ios init --ci` 生成本地 Xcode 工程。用 `npm run tauri -- ios dev` 启动模拟器。模拟器编译和浏览器窄屏检查不覆盖 iPhone 真机的键盘、VoiceOver 和同步体验。
 
-自动同步使用 `cloudkit` 功能开关和 [CloudKit 权限清单](ledger/apple/Plutus.entitlements)。签名团队须能使用 `com.plutus.ledger` 和 `iCloud.com.plutus.ledger`。为签名构建配置匹配的描述文件、iCloud 权限和容器环境。开发容器中的私有区域 `PlutusLedger` 保存 `PlutusHead` 和 `PlutusChange`。生产环境需先部署对应记录类型。应用在保存后、回到前台、恢复网络和前台定时检查时同步。同一账户存在两个版本时，在**数据与设置**核对并选择。
+自动同步使用 `cloudkit` 功能开关和 [CloudKit 权限清单](ledger/apple/Plutus.entitlements)。签名团队须能使用 `com.plutus.ledger` 和 `iCloud.com.plutus.ledger`。为签名构建配置匹配的描述文件、iCloud 权限和容器环境。开发容器中的私有区域 `PlutusLedger` 保存 `PlutusHead` 和 `PlutusChange`。生产环境需先部署对应记录类型。应用在保存后、回到前台、恢复网络和前台定时检查时同步。同一账户存在两个版本时，在**设置 → 数据**核对并选择。
 
 ## 先看设计截图
 

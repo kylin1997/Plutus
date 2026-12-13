@@ -20,7 +20,7 @@ Mac 安装包包含独立的 Rust 只读程序 `/Applications/Plutus.app/Content
 
 ## 共享参数与输出
 
-参数放在子命令之后。`--database PATH` 指定 SQLite 来源。默认使用 `~/Library/Application Support/com.plutus.ledger/ledger.sqlite`。JSON 是默认输出，`--json` 可显式声明。
+参数放在子命令之后。`--database PATH` 指定 SQLite 来源。未指定时，CLI 读取 Plutus 在**设置 → 数据**中配置的当前账本。初始默认位置为 `~/Library/Application Support/com.plutus.ledger/ledger.sqlite`。JSON 是默认输出，`--json` 可显式声明。
 
 `--projection working` 是默认值，包含本机已保存但未同步的余额。`--projection confirmed` 查询已确认的账户投影。当前投资、现金流和保单命令拒绝 confirmed 参数，返回退出码 2。它们尚未实现已确认投影。
 

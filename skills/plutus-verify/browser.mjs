@@ -1,13 +1,15 @@
 import { chromium, webkit } from 'playwright'
 import { preview } from 'vite'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
 
-const dir=mkdtempSync(join(tmpdir(),'plutus-test-'))
+const dir=realpathSync(mkdtempSync(join(tmpdir(),'plutus-test-')))
 let db=join(dir,'ledger.sqlite')
+let managedHome
+let pickedDirectory
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const browser=process.env.PLUTUS_WEBKIT
   ? await webkit.launch({executablePath:process.env.WEBKIT_PATH})
@@ -16,7 +18,17 @@ const page=await browser.newPage({viewport:{width:1190,height:800}})
 const errors=[]
 page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(10000)
-const ipc=(command,args)=>JSON.parse(execFileSync('ledger/target/debug/examples/verify_ui',[db],{input:JSON.stringify({command,args}),encoding:'utf8'}))
+const ipc=(command,args)=>{
+  if(command==='pick_data_directory')return pickedDirectory ?? null
+  const paths=managedHome?[managedHome,'managed']:[db]
+  try {
+    return JSON.parse(execFileSync('ledger/target/debug/examples/verify_ui',paths,{
+      input:JSON.stringify({command,args}),encoding:'utf8',stdio:['pipe','pipe','pipe'],
+    }))
+  }catch(error){
+    throw new Error(error.stderr?.trim() || error.message)
+  }
+}
 const cli=command=>JSON.parse(execFileSync('ledger/target/debug/plutus',[command,'--database',db,'--json'],{encoding:'utf8'})).data
 await page.exposeFunction('ledgerIPC',ipc)
 await page.addInitScript(()=>{window.__TAURI_INTERNALS__={invoke:window.ledgerIPC}})
@@ -166,6 +178,68 @@ async function macReview(){
   console.log('PASS M06')
 }
 
+async function migrateDataDirectory(){
+  managedHome=join(dir,'managed-home')
+  const target=join(dir,'Plutus 账本')
+  mkdirSync(target)
+  await page.evaluate(()=>localStorage.setItem('privacy','true'))
+  await page.reload()
+  await click('设置',page.locator('nav'))
+  await page.getByRole('heading',{name:'数据',exact:true}).waitFor()
+  const state=read()
+  const defaultDir=state.storage.directory
+  assert.equal(state.storage.hidden_amounts,true)
+  await click('更改目录')
+  assert.equal(await modal.count(),0)
+  pickedDirectory=target
+  await click('更改目录')
+  await click('取消',modal)
+  assert.ok(existsSync(defaultDir))
+  await click('显示金额')
+  await button('隐藏金额').waitFor()
+  await click('总览',page.locator('nav'))
+  await click('添加账户')
+  await click('储蓄卡')
+  await fill('账户名称','目录迁移账户')
+  await fill('当前活期余额','123.45')
+  await click('保存账户')
+  await modal.waitFor({state:'hidden'})
+  await click('设置',page.locator('nav'))
+  const before=read()
+  const otherFile=join(target,'其他文件.txt')
+  writeFileSync(otherFile,'保留')
+  await click('更改目录')
+  await click('迁移并删除原数据',modal)
+  await modal.getByRole('alert').waitFor()
+  assert.equal(read().storage.directory,defaultDir)
+  assert.ok(existsSync(otherFile))
+  await click('取消',modal)
+  rmSync(otherFile)
+  await click('更改目录')
+  await click('迁移并删除原数据',modal)
+  await page.getByText('已启用新目录。',{exact:true}).waitFor()
+  assert.ok(!existsSync(defaultDir))
+  await page.reload()
+  await click('设置',page.locator('nav'))
+  const after=read()
+  assert.equal(after.storage.directory,target)
+  assert.equal(after.storage.hidden_amounts,false)
+  assert.deepEqual(after.accounts,before.accounts)
+  assert.deepEqual(after.history,before.history)
+  assert.equal(after.pending,before.pending)
+  const macCli=()=>JSON.parse(execFileSync('ledger/target/debug/plutus',['summary','--json'],{
+    env:{...process.env,HOME:managedHome},encoding:'utf8',
+  })).data
+  assert.equal(macCli().net_worth_minor,'12345')
+  await click('恢复默认')
+  await click('迁移并删除原数据',modal)
+  await page.getByText('已启用新目录。',{exact:true}).waitFor()
+  assert.ok(!existsSync(target))
+  assert.equal(read().storage.directory,defaultDir)
+  assert.equal(macCli().net_worth_minor,'12345')
+  console.log('PASS settings, directory picker cancel, target validation, migration, old directory removal, restore default and CLI')
+}
+
 try {
   await page.goto(server.resolvedUrls.local[0])
   await click('添加账户')
@@ -247,7 +321,7 @@ try {
   await click('关闭')
   assert.deepEqual(read().expenses.filter(r=>r.frequency==='monthly').map(r=>[r.start,r.end,r.amount]),[[1,9,600000],[10,12,620000]])
   assert.equal(cli('summary').net_worth_minor,'12405000')
-  await click('数据与设置',page.locator('nav'))
+  await click('设置',page.locator('nav'))
   const file=(name,text)=>page.locator('input[type=file]').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(text)})
   await file('bad.csv','错误,investment,储蓄卡,3000')
   await page.getByText(/名称、类别或账户类型无效/).waitFor()
@@ -270,7 +344,7 @@ try {
   await click('确认删除此记录')
   await modal.getByText(/还没有年度固定开支/).waitFor()
   await click('关闭')
-  await click('数据与设置',page.locator('nav'))
+  await click('设置',page.locator('nav'))
   await file('snapshot.json',' '.repeat(16*1024*1024)+JSON.stringify(backup))
   await click('继续预检')
   const restore=modal.getByLabel('处理物业费')
@@ -289,7 +363,7 @@ try {
   await page.getByText('-25,950.25',{exact:true}).waitFor()
   for(const width of [900,430,390,320]){
     await page.setViewportSize({width,height:740})
-    for(const name of ['总览','全部资产','投资管理','变动历史','数据与设置']){
+    for(const name of ['总览','全部资产','投资管理','变动历史','设置']){
       await click(name,page.locator('nav'))
       assert.ok(await page.locator('main').evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+' horizontal overflow '+width)
     }
@@ -298,6 +372,7 @@ try {
   await accountCategories()
   await termSettlements()
   await macReview()
+  await migrateDataDirectory()
   assert.deepEqual(errors,[])
   console.log('PASS: browser UI, SQLite reopen, deposits, partial withdrawal, holdings, fixed costs, reconciliation, privacy, CLI totals and compact layouts')
 } catch(e){

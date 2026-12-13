@@ -1,37 +1,55 @@
-use plutus_ledger::{self as ledger, sync};
-use rusqlite::Connection;
-use serde_json::{json, Value};
-use std::{
-    fs::{self, File},
-    path::PathBuf,
-    sync::{Mutex, MutexGuard},
+use plutus_ledger::{
+    self as ledger,
+    storage::{Location, Storage},
+    sync,
 };
+use serde_json::{json, Value};
+use std::{path::PathBuf, sync::Mutex};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 struct Store {
-    db: Mutex<Connection>,
-    path: PathBuf,
-    _writer: File,
+    location: Location,
+    storage: Mutex<Option<Storage>>,
     sync_lock: Mutex<()>,
 }
 
 impl Store {
-    fn connection(&self) -> Result<MutexGuard<'_, Connection>, String> {
-        self.db
+    fn with_storage<T>(
+        &self,
+        use_storage: impl FnOnce(&mut Storage) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let mut current = self
+            .storage
             .lock()
-            .map_err(|_| "账本暂不可用，请重新启动应用".to_owned())
+            .map_err(|_| "账本暂不可用，请重新启动应用".to_owned())?;
+        let storage = match current.as_mut() {
+            Some(storage) => storage,
+            None => current.insert(Storage::open(&self.location)?),
+        };
+        use_storage(storage)
     }
 }
 
 #[tauri::command]
 fn load_ledger(store: State<'_, Store>) -> Result<Value, String> {
-    let mut db = store.connection()?;
-    let tx = db.transaction().map_err(|error| error.to_string())?;
-    let mut snapshot = ledger::snapshot(&tx)?;
-    snapshot["conflicts"] = sync::conflicts(&tx)?;
-    snapshot["cloud"] = json!(cfg!(feature = "cloudkit"));
-    Ok(snapshot)
+    store.with_storage(|storage| {
+        let hidden_amounts = storage.preferences()?;
+        let tx = storage
+            .db
+            .transaction()
+            .map_err(|error| error.to_string())?;
+        let mut snapshot = ledger::snapshot(&tx)?;
+        snapshot["conflicts"] = sync::conflicts(&tx)?;
+        snapshot["cloud"] = json!(cfg!(feature = "cloudkit"));
+        snapshot["storage"] = json!({
+            "directory": storage.dir,
+            "default_directory": store.location.default_dir(),
+            "can_relocate": store.location.can_relocate(),
+            "hidden_amounts": hidden_amounts,
+        });
+        Ok(snapshot)
+    })
 }
 
 #[tauri::command]
@@ -40,8 +58,51 @@ fn save_changes(
     changes: Value,
     operation_id: String,
 ) -> Result<(), String> {
-    let mut db = store.connection()?;
-    ledger::save(&mut db, changes, &operation_id)
+    store.with_storage(|storage| ledger::save(&mut storage.db, changes, &operation_id))
+}
+
+#[tauri::command]
+fn set_amount_visibility(store: State<'_, Store>, hidden: bool) -> Result<(), String> {
+    store.with_storage(|storage| storage.set_hidden(hidden))
+}
+
+#[tauri::command]
+async fn pick_data_directory(app: AppHandle) -> Result<Option<PathBuf>, String> {
+    #[cfg(target_os = "macos")]
+    {
+        tauri::async_runtime::spawn_blocking(move || {
+            app.dialog()
+                .file()
+                .set_title("选择 Plutus 数据目录")
+                .blocking_pick_folder()
+                .map(|file| file.into_path().map_err(|error| error.to_string()))
+                .transpose()
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        Ok(None)
+    }
+}
+
+#[tauri::command]
+async fn relocate_data_directory(app: AppHandle, directory: PathBuf) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let store = app.state::<Store>();
+        let _sync = store
+            .sync_lock
+            .try_lock()
+            .map_err(|_| "请在当前同步完成后再更改目录")?;
+        store.with_storage(|storage| {
+            let cleanup_warning = storage.relocate(&store.location, &directory)?;
+            Ok(json!({"directory": storage.dir, "cleanup_warning": cleanup_warning}))
+        })
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -51,7 +112,7 @@ async fn synchronize(app: AppHandle) -> Result<(), String> {
         let Ok(_guard) = store.sync_lock.try_lock() else {
             return Ok(());
         };
-        let mut db = ledger::open(&store.path)?;
+        let mut db = store.with_storage(|storage| storage.open_sync_connection())?;
         sync::run(&mut db)
     })
     .await
@@ -60,14 +121,12 @@ async fn synchronize(app: AppHandle) -> Result<(), String> {
 
 #[tauri::command]
 fn resolve_conflict(store: State<'_, Store>, id: String, choice: String) -> Result<(), String> {
-    let mut db = store.connection()?;
-    sync::resolve(&mut db, &id, &choice)
+    store.with_storage(|storage| sync::resolve(&mut storage.db, &id, &choice))
 }
 
 #[tauri::command]
 fn validate_import(store: State<'_, Store>, changes: Value) -> Result<(), String> {
-    let mut db = store.connection()?;
-    ledger::validate_import(&mut db, changes)
+    store.with_storage(|storage| ledger::validate_import(&mut storage.db, changes))
 }
 
 #[tauri::command]
@@ -92,11 +151,13 @@ async fn export_ledger(app: AppHandle, format: String) -> Result<bool, String> {
             return Err(format!("请选择 .{ext} 文件"));
         }
         let store = app.state::<Store>();
-        let bytes = {
-            let mut db = store.connection()?;
-            let tx = db.transaction().map_err(|error| error.to_string())?;
-            ledger::export(&tx, ext)?
-        };
+        let bytes = store.with_storage(|storage| {
+            let tx = storage
+                .db
+                .transaction()
+                .map_err(|error| error.to_string())?;
+            ledger::export(&tx, ext)
+        })?;
         let mut temp = tempfile::NamedTempFile::new_in(path.parent().ok_or("无效路径")?)
             .map_err(|error| error.to_string())?;
         use std::io::Write;
@@ -121,16 +182,13 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            let dir = app.path().app_data_dir()?;
-            fs::create_dir_all(&dir)?;
-            let writer = File::create(dir.join("writer.lock"))?;
-            writer.try_lock().map_err(|_| "账本已由另一实例打开")?;
-            let path = dir.join("ledger.sqlite");
-            let db = ledger::open(&path)?;
+            #[cfg(target_os = "macos")]
+            let location = Location::mac(&app.path().home_dir()?);
+            #[cfg(not(target_os = "macos"))]
+            let location = Location::new(app.path().app_data_dir()?, None);
             app.manage(Store {
-                db: Mutex::new(db),
-                path,
-                _writer: writer,
+                location,
+                storage: Mutex::new(None),
                 sync_lock: Mutex::new(()),
             });
             Ok(())
@@ -138,6 +196,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             load_ledger,
             save_changes,
+            set_amount_visibility,
+            pick_data_directory,
+            relocate_data_directory,
             synchronize,
             resolve_conflict,
             validate_import,

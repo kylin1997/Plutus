@@ -1,0 +1,55 @@
+name: 缺陷报告
+description: 报告可复现的缺陷，用于创建 fix/Px-* 短期分支和回归 PR
+title: "fix: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请阅读 [CONTRIBUTING.md](../../CONTRIBUTING.md)。请只报告实际观察到的行为，不填写猜测为已验证结果。
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      description: 按顺序列出可重复的操作，包含离线/联网状态与账户数据条件。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: 设备、系统与版本
+      description: 写明 iPhone/Mac 型号或模拟器、系统版本、构建版本与区域设置。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与证据
+      description: 粘贴脱敏日志、截图或录屏；不要包含真实财务数据或凭据。
+  - type: input
+    id: acceptance
+    attributes:
+      label: 关联功能或验收编号
+      description: 引用 Plutus-功能与验收.md 中相关编号；不确定时写“待确认”。
+  - type: dropdown
+    id: release_block
+    attributes:
+      label: 是否阻塞发布
+      options:
+        - 是
+        - 否
+        - 待确认
+    validations:
+      required: true

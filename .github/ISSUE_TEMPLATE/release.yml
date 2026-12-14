@@ -1,0 +1,68 @@
+name: 发布检查
+description: 核对 SemVer 版本、P7 阶段验收、候选 tag 与发布证据
+title: "chore(release): "
+labels: ["release"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        发布须经人工批准。未验证的项目保持待办，不得填写为已通过。详见 [CONTRIBUTING.md](../../CONTRIBUTING.md#5-发版规范)。
+  - type: input
+    id: version
+    attributes:
+      label: 目标版本
+      description: 采用 SemVer 2.0.0，例如 v0.1.0-beta.1 或 v0.1.0。
+    validations:
+      required: true
+  - type: input
+    id: tag
+    attributes:
+      label: 候选 tag 与基线提交
+      description: 填写计划创建的 annotated tag 和 main 候选提交；尚未创建时写“待创建”。
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 阶段与发布范围
+      description: 列出本版本包含的功能、验收编号与明确排除项。
+    validations:
+      required: true
+  - type: checkboxes
+    id: p7
+    attributes:
+      label: P7 发布检查
+      options:
+        - label: 本阶段功能与验收编号全部通过
+          required: false
+        - label: iPhone 与 Mac 双平台构建和关键流程已验证
+          required: false
+        - label: 签名、iCloud 配置、分发容器与 CLI 读权限已验证
+          required: false
+        - label: 性能基线与本次结果已记录并对比
+          required: false
+        - label: 无障碍、手势、最小窗口、离线与恢复/升级已验证
+          required: false
+        - label: Release 说明与版本、tag、构建产物一致
+          required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 验证证据
+      description: 记录设备、命令、时间、结果与证据文件；未验证写“待验证”。
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: 回滚与已知问题
+      description: 说明回滚方式、已知限制和是否阻塞发布。
+    validations:
+      required: true
+  - type: checkboxes
+    id: approval
+    attributes:
+      label: 人工批准
+      options:
+        - label: 维护者已批准版本号和发布时间
+          required: false

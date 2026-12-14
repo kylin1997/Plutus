@@ -5,8 +5,8 @@
 ## 当前进度
 
 - 已实现五类账户、机构汇总、逐项盘点、更正、归档、定期支取和续存、两种投资维护模式、月度与年度固定开支。
-- Rust 账本与只读 CLI 共用 SQLite。JSON 支持历史恢复，CSV 支持账户摘要。安装和备份方法见 [README](README.md)。
-- [校验技能](skills/plutus-verify/SKILL.md)覆盖本地读写、模拟同步、导入、前端操作、CLI 对账和 Mac 构建。各项以对应提交的 [Actions 日志](https://github.com/kylin1997/Plutus/actions)为准。
+- Rust 账本与只读 CLI 共用 SQLite。JSON 支持历史恢复，CSV 支持账户摘要。安装和备份方法见 [README](../README.md)。
+- [校验技能](../skills/plutus-verify/SKILL.md)覆盖本地读写、模拟同步、导入、前端操作、CLI 对账和 Mac 构建。各项以对应提交的 [Actions 日志](https://github.com/kylin1997/Plutus/actions)为准。
 - 本机版使用临时签名。Apple 正式签名、公证、跨设备 iCloud 同步、iPhone 真机体验和设备性能仍待验证。
 - 以下清单保留阶段验收要求。整项通过才勾选，编译与部分场景通过不代表整项验收完成。
 
@@ -62,3 +62,5 @@
 - [Tauri 2 技术设计](Plutus-技术设计-Tauri2.md)、[v3 截图](design/README.md)、[双平台界面](Plutus-界面设计方案.md)。
 - [需求](Plutus-需求草案.md)、[功能验收](Plutus-功能与验收.md)、[数据模型](Plutus-数据模型.md)、[同步](Plutus-同步与冲突.md)、[CLI](Plutus-CLI接口.md)。
 - pstack [Multi-phase plan](https://github.com/backnotprop/pstack/blob/bbaa5b7bda485899fea590e6828071d210e36e72/skills/poteto-mode/playbooks/multi-phase-plan.md) 定义本轮设计交付。后续实现按 [Feature](https://github.com/backnotprop/pstack/blob/bbaa5b7bda485899fea590e6828071d210e36e72/skills/poteto-mode/playbooks/feature.md) 逐项推进。
+
+- 后续实现按 [CONTRIBUTING.md](../CONTRIBUTING.md) 与 [AGENTS.md](../AGENTS.md) 的分支、PR 和发布规约执行。

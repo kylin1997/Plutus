@@ -3,9 +3,9 @@
 
 ## 本机版 0.1.0
 
-当前本机数据以 SQLite 为准。初始化时，Rust 在基础 schema 上增加固定开支版本表 `expense_revision`、幂等回执表 `save_receipt` 和本机导入历史表 `import_history`。见 [账本初始化](ledger/src/lib.rs)。
+当前本机数据以 SQLite 为准。初始化时，Rust 在基础 schema 上增加固定开支版本表 `expense_revision`、幂等回执表 `save_receipt` 和本机导入历史表 `import_history`。见 [账本初始化](../ledger/src/lib.rs)。
 
-[备份实现](ledger/src/transfer.rs)导出工作视图。顶层字段包含 `version=1`、`unit=CNY_minor`、`projection=working`、`exported_at`、`last_successful_sync_at`、`pending_count`、`conflict_count` 和 `ledger`。账本包含 `accounts`、`expenses`、`history` 和 `pending`。备份中的金额是以分计的整数，持仓价格与数量为十进制字符串。CLI 返回以分计的金额字符串。
+[备份实现](../ledger/src/transfer.rs)导出工作视图。顶层字段包含 `version=1`、`unit=CNY_minor`、`projection=working`、`exported_at`、`last_successful_sync_at`、`pending_count`、`conflict_count` 和 `ledger`。账本包含 `accounts`、`expenses`、`history` 和 `pending`。备份中的金额是以分计的整数，持仓价格与数量为十进制字符串。CLI 返回以分计的金额字符串。
 
 备份用于恢复当前业务数据。导入文件上限 16 MiB。新账户可以恢复余额历史及最近核对时间。历史归档留在当前设备。未确认草稿、凭据、同步队列、冲突候选和云端游标不进入备份。已有账户默认跳过，选择更正后保留原有历史。CSV 导出未归档账户的名称、类别 ID、类型和余额，金额以元计。导入预检和提交使用同一套账本校验，预检事务会回滚。
 

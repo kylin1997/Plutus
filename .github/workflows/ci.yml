@@ -1,0 +1,102 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    name: docs-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check required documents and local Markdown links
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md
+            AGENTS.md
+            CONTRIBUTING.md
+            docs/Plutus-开发计划.md
+            docs/Plutus-功能与验收.md
+            .github/PULL_REQUEST_TEMPLATE.md
+            .github/BRANCH_PROTECTION.md
+          )
+          for file in "${required[@]}"; do
+            if [ ! -f "$file" ]; then
+              echo "Missing required file: $file" >&2
+              exit 1
+            fi
+          done
+
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path('.')
+          pattern = re.compile(r'\[[^\]]+\]\(([^)]+)\)')
+          failed = False
+          for md in root.rglob('*.md'):
+              if '.git' in md.parts or '.pi' in md.parts or 'node_modules' in md.parts or 'release' in md.parts or '.github' in md.parts:
+                  continue
+              for target in pattern.findall(md.read_text(encoding='utf-8')):
+                  target = target.strip().split(' ', 1)[0]
+                  if not target or re.match(r'^[a-z][a-z0-9+.-]*:', target, re.I):
+                      continue
+                  path_part = target.split('#', 1)[0]
+                  if not path_part:
+                      continue
+                  resolved = (md.parent / path_part).resolve()
+                  if not resolved.exists():
+                      print(f'Broken local link in {md}: {target}', file=sys.stderr)
+                      failed = True
+          if failed:
+              sys.exit(1)
+          PY
+
+  commit-check:
+    name: commit-check
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout with PR commits
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate Conventional Commits subjects
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          allowed='^(feat|fix|docs|test|refactor|perf|build|ci|chore)(\([a-zA-Z0-9_.-]+\))?!?: .+'
+          while IFS= read -r subject; do
+            [ -n "$subject" ] || continue
+            if ! printf '%s\n' "$subject" | grep -Eq "$allowed"; then
+              echo "Invalid commit subject: $subject" >&2
+              exit 1
+            fi
+          done < <(git log --format=%s "$base..$head")
+
+  build-check:
+    name: build-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build

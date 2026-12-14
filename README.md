@@ -2,7 +2,7 @@
 
 Plutus 供一个人盘点家庭资产与负债。第一阶段支持建账、核对余额、查看持仓和维护固定开支。智能投资分析和家庭财务计划分两期后续开发。
 
-应用使用 Tauri 2、React 和 Rust。Mac 使用侧栏和账户分栏，iPhone 使用底栏和单账户详情。两端都先把余额和变动历史写入本机 SQLite。
+应用使用 Tauri 2、React 和 Rust。Mac 使用侧栏和账户分栏，iPhone 使用底栏和单账户详情。两端都先把余额和变动历史写入本机 SQLite。架构和 Apple 平台验证事项见 [Tauri 2 技术设计](docs/Plutus-技术设计-Tauri2.md)。
 
 ## 在 Mac 上安装本机版
 
@@ -66,32 +66,36 @@ bash scripts/package-mac.sh
 
 ## 先看设计截图
 
-![iPhone：总览、五步建账、投资](design/iphone-core.png)
+![iPhone：总览、五步建账、投资](docs/design/iphone-core.png)
 
-![iPhone：规划、现金流、保单](design/iphone-planning.png)
+![iPhone：规划、现金流、保单](docs/design/iphone-planning.png)
 
-![Mac 总览](design/17-mac-overview-first-screen.png)
+![Mac 总览](docs/design/17-mac-overview-first-screen.png)
 
-![Mac 资产分栏](design/11-mac-assets.png)
+![Mac 资产分栏](docs/design/11-mac-assets.png)
 
-[储蓄卡明细](design/24-iphone-savings.png) · [投资管理](design/21-mac-investment.png) · [黄金持仓](design/23-iphone-gold.png) · [全部截图](design/README.md)
+[储蓄卡明细](docs/design/24-iphone-savings.png) · [投资管理](docs/design/21-mac-investment.png) · [黄金持仓](docs/design/23-iphone-gold.png) · [全部截图](docs/design/README.md)
 
 ## 交互与需求
 
-[添加账户](design/README.md#添加账户)时，先选现金与存款、投资、固定资产、应收或负债，再选[账户类型](Plutus-需求草案.md#4-建账与余额)。
+[添加账户](docs/design/README.md#添加账户)时，先选现金与存款、投资、固定资产、应收或负债，再选[账户类型](docs/Plutus-需求草案.md#4-建账与余额)。
 
-账户可按银行或机构汇总，按需核对并保留更正历史。储蓄卡可维护活期和多笔定期，支持提前和部分支取。投资账户可选简易或明细模式。[投资管理](Plutus-需求草案.md#5-投资口径)可查看股票、基金、黄金等持仓的成本、市值和盈亏。
+账户可按银行或机构汇总，按需核对并保留更正历史。储蓄卡可维护活期和多笔定期，支持提前和部分支取。投资账户可选简易或明细模式。[投资管理](docs/Plutus-需求草案.md#5-投资口径)可查看股票、基金、黄金等持仓的成本、市值和盈亏。
 
-Mac 评审可直接查看[最新总览截图](design/17-mac-overview-first-screen.png)和[固定开支明细](design/18-mac-fixed-expenses.png)，也可下载 [Mac 交互原型](Plutus-Mac现状分析原型.html)后在浏览器打开。原型默认显示总览，侧栏可进入现状分析。
+Mac 评审可直接查看[最新总览截图](docs/design/17-mac-overview-first-screen.png)和[固定开支明细](docs/design/18-mac-fixed-expenses.png)，也可下载 [Mac 交互原型](docs/Plutus-Mac现状分析原型.html)后在浏览器打开。原型默认显示总览，侧栏可进入现状分析。
 
-[单文件交互原型 v3](Plutus-交互线框.html)保留 iPhone 与 Mac 的早期设计供对照。原型使用虚构数据，刷新后重置。
+[单文件交互原型 v3](docs/Plutus-交互线框.html)保留 iPhone 与 Mac 的早期设计供对照。原型使用虚构数据，刷新后重置。
 
-1. [产品需求与阶段范围](Plutus-需求草案.md)和[功能验收](Plutus-功能与验收.md)
-2. [双平台界面与手势](Plutus-界面设计方案.md)
-3. [同步设计](Plutus-同步与冲突.md)与[数据模型](Plutus-数据模型.md)
-4. [开放格式](Plutus-开放数据格式.md)、[CLI](Plutus-CLI接口.md)、[SQLite schema](Plutus-schema.sql)
-5. [开发计划与进度](Plutus-开发计划.md)
+1. [产品需求与阶段范围](docs/Plutus-需求草案.md)和[功能验收](docs/Plutus-功能与验收.md)
+2. [双平台界面与手势](docs/Plutus-界面设计方案.md)
+3. [同步设计](docs/Plutus-同步与冲突.md)与[数据模型](docs/Plutus-数据模型.md)
+4. [开放格式](docs/Plutus-开放数据格式.md)、[CLI](docs/Plutus-CLI接口.md)、[SQLite schema](docs/Plutus-schema.sql)
+5. [开发计划与进度](docs/Plutus-开发计划.md)
 
 界面方向已由用户确认（2026-12-01）。
 
-Mac 总览先展示净资产、总资产和总负债，再并排显示资产构成与负债构成。固定开支仅在当年生效，按月付、年付分别汇总，可从首页进入各自的明细。[Mac 评审回归](Plutus-功能与验收.md#mac-评审回归)
+Mac 总览先展示净资产、总资产和总负债，再并排显示资产构成与负债构成。固定开支仅在当年生效，按月付、年付分别汇总，可从首页进入各自的明细。[Mac 评审回归](docs/Plutus-功能与验收.md#mac-评审回归)
+
+## 贡献与发布
+
+`main` 是唯一主干和可发布基线；开发按 P1–P7 阶段拆成短期分支与 PR，版本采用 SemVer 2.0.0。贡献、迭代、评审和发布规则见 [CONTRIBUTING.md](CONTRIBUTING.md)；agent 工作入口见 [AGENTS.md](AGENTS.md)；GitHub 侧保护设置见 [分支保护清单](.github/BRANCH_PROTECTION.md)。

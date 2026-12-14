@@ -46,7 +46,7 @@ jobs:
           pattern = re.compile(r'\[[^\]]+\]\(([^)]+)\)')
           failed = False
           for md in root.rglob('*.md'):
-              if '.git' in md.parts or '.pi' in md.parts:
+              if '.git' in md.parts or '.pi' in md.parts or 'node_modules' in md.parts or 'release' in md.parts or '.github' in md.parts:
                   continue
               for target in pattern.findall(md.read_text(encoding='utf-8')):
                   target = target.strip().split(' ', 1)[0]
@@ -95,17 +95,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Skip until Tauri project exists or run package scripts
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f package.json ] || [ ! -d src-tauri ]; then
-            echo "Tauri 工程尚未建立，跳过构建检查"
-            exit 0
-          fi
-          echo "Tauri 工程已存在；请在 package.json 中提供 ci 脚本后启用实际构建命令"
-          if node -e 'const s=require("./package.json").scripts||{}; process.exit(s.ci?0:1)' 2>/dev/null; then
-            npm run ci
-          else
-            echo "package.json 未定义 ci 脚本，暂不执行构建；请补充后更新此 workflow"
-          fi
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build

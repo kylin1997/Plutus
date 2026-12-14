@@ -45,4 +45,4 @@ Mac 安装包包含独立的 Rust 只读程序 `/Applications/Plutus.app/Content
 
 ## 验证
 
-运行 `cargo test --locked --manifest-path ledger/Cargo.toml --test cli`。测试覆盖只读权限、工作与确认视图、持仓估值、日期过滤和错误处理。[校验技能](skills/plutus-verify/SKILL.md)另用同一账本检查界面与 CLI 汇总。
+运行 `cargo test --locked --manifest-path ledger/Cargo.toml --test cli`。测试覆盖只读权限、工作与确认视图、持仓估值、日期过滤和错误处理。[校验技能](../skills/plutus-verify/SKILL.md)另用同一账本检查界面与 CLI 汇总。

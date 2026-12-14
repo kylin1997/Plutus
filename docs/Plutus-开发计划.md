@@ -62,3 +62,5 @@
 - [Tauri 2 技术设计](Plutus-技术设计-Tauri2.md)、[v3 截图](design/README.md)、[双平台界面](Plutus-界面设计方案.md)。
 - [需求](Plutus-需求草案.md)、[功能验收](Plutus-功能与验收.md)、[数据模型](Plutus-数据模型.md)、[同步](Plutus-同步与冲突.md)、[CLI](Plutus-CLI接口.md)。
 - pstack [Multi-phase plan](https://github.com/backnotprop/pstack/blob/bbaa5b7bda485899fea590e6828071d210e36e72/skills/poteto-mode/playbooks/multi-phase-plan.md) 定义本轮设计交付。后续实现按 [Feature](https://github.com/backnotprop/pstack/blob/bbaa5b7bda485899fea590e6828071d210e36e72/skills/poteto-mode/playbooks/feature.md) 逐项推进。
+
+- 后续实现按 [CONTRIBUTING.md](../CONTRIBUTING.md) 与 [AGENTS.md](../AGENTS.md) 的分支、PR 和发布规约执行。

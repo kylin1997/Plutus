@@ -1,0 +1,69 @@
+name: 功能或阶段工作项
+description: 提出一个按 P1–P7 阶段推进的新功能或页面
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请阅读 [CONTRIBUTING.md](../../CONTRIBUTING.md)。一个工作项应可由一条短期分支和一个 PR 完成。
+  - type: dropdown
+    id: phase
+    attributes:
+      label: 阶段
+      description: 对应 Plutus-开发计划.md 的 P1–P7
+      options:
+        - P1
+        - P2
+        - P3
+        - P4
+        - P5
+        - P6
+        - P7
+        - 待确认
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: 用户价值与问题
+      description: 说明要解决什么问题，以及为何属于当前阶段。
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 范围与非目标
+      description: 列出本工作项包含和不包含的内容，避免跨阶段扩张。
+    validations:
+      required: true
+  - type: input
+    id: acceptance
+    attributes:
+      label: 验收编号
+      description: 引用 Plutus-功能与验收.md 中已有编号；新增编号需说明理由。
+    validations:
+      required: true
+  - type: textarea
+    id: platforms
+    attributes:
+      label: 双平台影响
+      description: 说明 iPhone、Mac、CLI、同步和数据格式是否受影响。
+    validations:
+      required: true
+  - type: textarea
+    id: performance
+    attributes:
+      label: 性能与同步影响
+      description: 说明是否需要记录基线、对比测试或冲突处理；无影响时写“无”。
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 已确认阶段依赖与验收编号
+          required: true
+        - label: 已确认需要同步更新的文档
+          required: true

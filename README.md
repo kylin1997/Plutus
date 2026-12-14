@@ -9,11 +9,23 @@ Plutus 供一个人盘点家庭资产与负债。第一阶段支持建账、核�
 需要 macOS 14 或更新版本。安装包同时包含 Apple 芯片和 Intel 版本。测试包使用临时签名，未经过 Apple 公证。
 
 1. 在 [Mac 构建记录](https://github.com/kylin1997/Plutus/actions/workflows/mac-package.yml)中打开成功的运行，下载并解压 `Plutus-Mac-universal`。
-2. 在解压目录运行 `shasum -a 256 -c Plutus-0.1.0-universal.dmg.sha256`。确认结果为 `OK`。
+2. 在解压目录运行 `shasum -a 256 -c Plutus-*-universal.dmg.sha256`。确认结果为 `OK`。
 3. 打开 DMG，把 Plutus 拖到“应用程序”。首次打开后，从**添加账户**开始建账。
 4. 如果 macOS 阻止打开，先核对来源和校验和。确认可信后，在**系统设置**的**隐私与安全性**中为 Plutus 选择**仍要打开**。
 
 本机版不连接 iCloud。先用虚构数据试用。真实同步需要签名、CloudKit 容器和同一 Apple 账户下的设备验证。
+
+## 在 Mac 内更新
+
+用带在线更新的安装包覆盖旧版一次。安装到“应用程序”后，可在**设置 → 软件更新**查看版本和手动检查。支持在线更新的版本也会在每天首次打开时检查。发现新版后，先选择**下载更新**，然后选择**安装并重启**。下载期间可以继续查看和编辑账本。
+
+更新会替换 `Plutus.app` 及其中的只读 CLI。账本和应用配置保存在当前数据目录。若提示应用所在位置无法写入，将 Plutus 移到自己可以写入的应用程序文件夹后再试。
+
+### 生成在线更新候选
+
+正式安装包通过 GitHub Releases 提供更新。由仓库维护者保管 Tauri 更新签名私钥，使用 GitHub Actions 的 `plutus-release` 环境配置 `PLUTUS_UPDATER_PUBKEY` 变量、`TAURI_SIGNING_PRIVATE_KEY` 密钥和对应的密码密钥 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。正式版和后续发布使用同一对密钥。私钥丢失后，已安装客户端无法验证用新密钥签名的更新。
+
+在版本标签上运行 **Plutus Mac release candidate**。候选包含双架构 DMG、校验和、应用更新归档、签名和 `latest.json`。确认产物后，在同一标签的 GitHub Release 中一起上传并发布。PR 的更新测试使用临时密钥和本机服务器，测试包只用于自动验收。
 
 ## 读取或备份账本
 

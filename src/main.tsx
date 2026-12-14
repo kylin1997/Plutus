@@ -6,6 +6,7 @@ import './style.css'
 import Accounts from './Accounts'
 import { Overview, Investments, type OpenAccounts } from './Overview'
 import Settings, { type StorageLocation } from './Settings'
+import SoftwareUpdate, { useSoftwareUpdate } from './SoftwareUpdate'
 import Transfer from './Transfer'
 import { Button } from './ui'
 import { amount, type Change, type Category, type Ledger, type Save } from './types'
@@ -29,6 +30,7 @@ function describe(c:Change,hidden:boolean){
     ...a.holdings.map(h=>h.name+' '+(hidden?'••••':h.quantity+' × '+h.current_price))].filter(Boolean).join(' · ')
 }
 function App(){
+  const update = useSoftwareUpdate()
   const [page,setPage]=useState<Page>('overview')
   const [filter,setFilter]=useState<Category|'all'>('all')
   const [focus,setFocus]=useState<string>()
@@ -168,7 +170,8 @@ function App(){
             <strong>{entry.before!==null&&amount(entry.before,hidden)+' → '}{amount(entry.after,hidden)} 元</strong>
           </div>)}
       </>}
-      {page==='settings'&&<Settings storage={ledger.storage} onMoved={refreshLocation}>
+      {page==='settings'&&<Settings storage={ledger.storage} onMoved={refreshLocation}
+        softwareUpdate={<SoftwareUpdate update={update} installationBusy={syncing || privacySaving}/>}>
         <section className="card"><h2>{syncLabel}</h2>
           <p className="muted">{ledger.cloud?'本机保存后自动同步至 iCloud。':'数据保存在本机 SQLite。此版本仅提供本机读写，iCloud 同步需要带 Apple 授权的版本。'}</p>
           {ledger.cloud&&<Button disabled={syncing} onClick={synchronize}>检查同步</Button>}

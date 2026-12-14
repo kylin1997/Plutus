@@ -1,0 +1,60 @@
+name: Plutus Mac release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: Release notes shown in Plutus
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.repository == 'kylin1997/Plutus' && github.ref_type == 'tag'
+    environment: plutus-release
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      PLUTUS_UPDATER_PUBKEY: ${{ vars.PLUTUS_UPDATER_PUBKEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Check release inputs
+        run: |
+          test -n "$PLUTUS_UPDATER_PUBKEY"
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          printf 'PLUTUS_MAC_APP_OUTPUT=%s/release/Plutus.app\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          command -v minisign || brew install minisign
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: universal-mac-v1
+          workspaces: |
+            ledger
+            src-tauri
+          cache-on-failure: true
+      - name: Install locked frontend and browser
+        run: |
+          npm ci
+          npx playwright install chromium
+      - name: Build and verify the release app and DMG
+        run: bash scripts/package-mac.sh
+      - name: Sign the updater archive and prepare the release manifest
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PLUTUS_RELEASE_NOTES: ${{ inputs.release_notes }}
+        run: bash scripts/make-mac-update.sh "$PLUTUS_MAC_APP_OUTPUT" release "https://github.com/kylin1997/Plutus/releases/download/$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Plutus-Mac-release-candidate
+          path: |
+            release/*.dmg
+            release/*.sha256
+            release/*.app.tar.gz
+            release/*.sig
+            release/latest.json
+          if-no-files-found: error

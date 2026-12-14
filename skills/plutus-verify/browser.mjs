@@ -10,6 +10,7 @@ const dir=realpathSync(mkdtempSync(join(tmpdir(),'plutus-test-')))
 let db=join(dir,'ledger.sqlite')
 let managedHome
 let pickedDirectory
+let updateFixture
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const browser=process.env.PLUTUS_WEBKIT
   ? await webkit.launch({executablePath:process.env.WEBKIT_PATH})
@@ -20,6 +21,20 @@ page.on('pageerror',e=>errors.push(e.message))
 page.setDefaultTimeout(10000)
 const ipc=(command,args)=>{
   if(command==='pick_data_directory')return pickedDirectory ?? null
+  if(command==='get_updater_info')return updateFixture?.info ?? null
+  if(command==='check_for_update'){
+    updateFixture.checks++
+    if(updateFixture.checkError)throw new Error(updateFixture.checkError)
+    return updateFixture.newVersion
+  }
+  if(command==='download_update'){
+    updateFixture.downloads++
+    return new Promise((resolve,reject)=>{updateFixture.onDownload({resolve,reject})})
+  }
+  if(command==='install_update'){
+    updateFixture.installs++
+    throw new Error('请在当前同步完成后再安装更新')
+  }
   const paths=managedHome?[managedHome,'managed']:[db]
   try {
     return JSON.parse(execFileSync('ledger/target/debug/examples/verify_ui',paths,{
@@ -31,7 +46,25 @@ const ipc=(command,args)=>{
 }
 const cli=command=>JSON.parse(execFileSync('ledger/target/debug/plutus',[command,'--database',db,'--json'],{encoding:'utf8'})).data
 await page.exposeFunction('ledgerIPC',ipc)
-await page.addInitScript(()=>{window.__TAURI_INTERNALS__={invoke:window.ledgerIPC}})
+await page.addInitScript(()=>{
+  const callbacks=new Map()
+  let nextId=0
+  window.__TAURI_INTERNALS__={
+    transformCallback(callback){
+      const id=++nextId
+      callbacks.set(id,callback)
+      return id
+    },
+    unregisterCallback(id){callbacks.delete(id)},
+    async invoke(command,args){
+      if(command!=='download_update')return window.ledgerIPC(command,args)
+      const callback=callbacks.get(args.onProgress.id)
+      callback({index:0,message:{received:50,total:100}})
+      try{return await window.ledgerIPC(command,{})}
+      finally{callback({end:true,index:1})}
+    },
+  }
+})
 const button=(name,scope=page)=>scope.getByRole('button',{name,exact:true})
 const click=async(name,scope)=>button(name,scope).click()
 const modal=page.getByRole('dialog')
@@ -240,6 +273,57 @@ async function migrateDataDirectory(){
   console.log('PASS settings, directory picker cancel, target validation, migration, old directory removal, restore default and CLI')
 }
 
+async function updateReview(){
+  managedHome=undefined
+  updateFixture={
+    info:{version:'0.2.0',enabled:true},
+    newVersion:{version:'0.2.1',notes:'改进账户筛选\n保留现有账本'},
+    checks:0,downloads:0,installs:0,
+  }
+  const downloadStarted=()=>new Promise(resolve=>{updateFixture.onDownload=resolve})
+  await page.reload()
+  await click('设置',page.locator('nav'))
+  const software=page.locator('section').filter({has:page.getByRole('heading',{name:'软件更新',exact:true})}).last()
+  await software.getByText('改进账户筛选',{exact:false}).waitFor()
+  assert.equal(updateFixture.checks,1)
+  assert.equal(updateFixture.downloads,0)
+  assert.equal(updateFixture.installs,0)
+  await page.reload()
+  await click('设置',page.locator('nav'))
+  await software.getByRole('heading',{name:'软件更新',exact:true}).waitFor()
+  assert.equal(updateFixture.checks,1)
+  updateFixture.checkError='网络暂不可用'
+  await click('检查更新',software)
+  await software.getByText(/网络暂不可用/).waitFor()
+  updateFixture.checkError=undefined
+  await click('检查更新',software)
+  await click('稍后',software)
+  assert.equal(updateFixture.downloads,0)
+  await click('查看更新',software)
+  const firstDownload=downloadStarted()
+  await click('下载更新',software)
+  await software.getByLabel('下载进度').waitFor()
+  await click('总览',page.locator('nav'))
+  await page.getByRole('heading',{name:'家庭财务总览'}).waitFor()
+  await click('设置',page.locator('nav'))
+  await software.getByLabel('下载进度').waitFor()
+  assert.equal(updateFixture.downloads,1)
+  ;(await firstDownload).reject(new Error('更新包签名无效'))
+  await software.getByText(/更新包签名无效/).waitFor()
+  assert.equal(await button('安装并重启',software).count(),0)
+  const retry=downloadStarted()
+  await click('下载更新',software)
+  await software.getByLabel('下载进度').waitFor()
+  ;(await retry).resolve()
+  await button('安装并重启',software).waitFor()
+  assert.equal(updateFixture.installs,0)
+  await click('安装并重启',software)
+  await page.getByText(/请在当前同步完成后再安装更新/).waitFor()
+  assert.equal(updateFixture.installs,1)
+  await button('安装并重启',software).waitFor()
+  console.log('PASS update daily check, offline retry, defer, progress across navigation, signature error and explicit install')
+}
+
 try {
   await page.goto(server.resolvedUrls.local[0])
   await click('添加账户')
@@ -373,6 +457,7 @@ try {
   await termSettlements()
   await macReview()
   await migrateDataDirectory()
+  await updateReview()
   assert.deepEqual(errors,[])
   console.log('PASS: browser UI, SQLite reopen, deposits, partial withdrawal, holdings, fixed costs, reconciliation, privacy, CLI totals and compact layouts')
 } catch(e){

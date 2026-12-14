@@ -4,10 +4,6 @@ cd "$(dirname "$0")/.."
 [[ $(uname -s) == Darwin ]] || { echo 'macOS is required for DMG packaging' >&2; exit 1; }
 export MACOSX_DEPLOYMENT_TARGET=14.0
 bash skills/plutus-verify/verify.sh
-npm run tauri -- build --target universal-apple-darwin --bundles app -- --locked
-for target in aarch64-apple-darwin x86_64-apple-darwin; do
-  cargo build --locked --release --manifest-path ledger/Cargo.toml --target "$target" --bin plutus
-done
 work=$(mktemp -d)
 stage="$work/image"
 mountpoint="$work/mounted"
@@ -20,19 +16,11 @@ cleanup() {
 trap cleanup EXIT
 mkdir -p "$stage" "$mountpoint" release
 app="$stage/Plutus.app"
-ditto src-tauri/target/universal-apple-darwin/release/bundle/macos/Plutus.app "$app"
-cli="$app/Contents/Helpers/plutus"
-mkdir -p "$app/Contents/Helpers"
-lipo -create ledger/target/{aarch64,x86_64}-apple-darwin/release/plutus -output "$cli"
-codesign --force --sign - "$cli"
-codesign --force --sign - "$app"
-codesign --verify --deep --strict --verbose=2 "$app"
+bash scripts/build-mac-app.sh "$app"
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
-for binary in "$app/Contents/MacOS/$executable" "$cli"; do
-  lipo "$binary" -verify_arch arm64 x86_64
-done
+version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
 ln -s /Applications "$stage/Applications"
-image="Plutus-0.1.0-universal.dmg"
+image="Plutus-$version-universal.dmg"
 hdiutil create -volname Plutus -srcfolder "$stage" -format UDZO -ov "$work/$image"
 hdiutil verify "$work/$image"
 hdiutil attach -readonly -nobrowse -mountpoint "$mountpoint" "$work/$image"
@@ -55,6 +43,10 @@ if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
   wait "$app_pid" || true
 fi
 hdiutil detach "$mountpoint"
+if [[ -n "${PLUTUS_MAC_APP_OUTPUT:-}" ]]; then
+  [[ ! -e "$PLUTUS_MAC_APP_OUTPUT" ]] || { echo 'App output already exists' >&2; exit 1; }
+  ditto "$app" "$PLUTUS_MAC_APP_OUTPUT"
+fi
 mv "$work/$image" release/
 cd release
 shasum -a 256 "$image" > "$image.sha256"

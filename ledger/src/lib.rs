@@ -19,7 +19,7 @@ use serde_json::{json, Value};
 use std::path::Path;
 use uuid::Uuid;
 
-const SCHEMA: &str = include_str!("../../Plutus-schema.sql");
+const SCHEMA: &str = include_str!("../../docs/Plutus-schema.sql");
 
 pub fn open(path: &Path) -> Result<Connection, String> {
     open_impl(path, true).map_err(|e| e.to_string())

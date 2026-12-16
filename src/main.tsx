@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
-import { ChartNoAxesCombined, Cloud, Database, Eye, EyeOff, History, House, Settings2, Wallet } from 'lucide-react'
+import { CalendarDays, ChartNoAxesCombined, Cloud, Database, Eye, EyeOff, History, House, Settings2, Wallet } from 'lucide-react'
 import './style.css'
+import Expenses from './Expenses'
 import Accounts from './Accounts'
 import { Overview, Investments, type OpenAccounts } from './Overview'
 import Settings, { type StorageLocation } from './Settings'
@@ -13,7 +14,7 @@ import { amount, type Change, type Category, type Ledger, type Save } from './ty
 
 const pages=[
   ['overview','总览',House],['accounts','全部资产',Wallet],['invest','投资管理',ChartNoAxesCombined],
-  ['history','变动历史',History],['settings','设置',Settings2]
+  ['expenses','固定开支',CalendarDays],['history','变动历史',History],['settings','设置',Settings2]
 ] as const
 type Page=typeof pages[number][0]
 type Conflict={id:string;local:Change;remote:Change;base:Change|null;local_at:string;remote_at:string}
@@ -137,7 +138,8 @@ function App(){
     const keys=(e:KeyboardEvent)=>{
       if(!(e.ctrlKey||e.metaKey)||document.querySelector('dialog[open]'))return
       if(e.key.toLowerCase()==='n'){e.preventDefault();open('all','new')}
-      if(/^[1-5]$/.test(e.key)){e.preventDefault();go(pages[Number(e.key)-1][0])}
+      const destination = pages[Number(e.key)-1]
+      if(destination){e.preventDefault();go(destination[0])}
     }
     window.addEventListener('keydown',keys)
     return ()=>window.removeEventListener('keydown',keys)
@@ -158,9 +160,10 @@ function App(){
       {error&&<div role="alert">{error}<Button onClick={reload}>重试</Button></div>}
       {privacyError && <p role="alert">{privacyError}</p>}
       {page!=='settings'&&(syncError||ledger.conflicts.length>0)&&<Button variant="outline" onClick={()=>go('settings')}>{syncLabel} · 查看详情</Button>}
-      {page==='overview'&&<Overview {...props} open={open}/>}
+      {page==='overview'&&<Overview ledger={ledger} hidden={hidden} open={open} openExpenses={()=>go('expenses')}/>}
       {page==='accounts'&&<Accounts key={focus} {...props} action={action} onAction={setAction} focusId={focus} filter={filter} onFilter={setFilter}/>}
       {page==='invest'&&<Investments ledger={ledger} hidden={hidden} open={open}/>}
+      {page==='expenses'&&<Expenses {...props}/>}
       {page==='history'&&<>
         <h1>变动历史</h1><input type="search" placeholder="搜索账户或变动类型" value={search} onChange={e=>setSearch(e.target.value)}/>
         {!ledger.history.length&&<p className="muted">建账后将在这里显示核对和变更记录。</p>}

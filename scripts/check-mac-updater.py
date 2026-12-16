@@ -14,7 +14,7 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 TAURI = ROOT / "node_modules/.bin/tauri"
 DEMO = ROOT / "ledger/target/debug/examples/verify_ui"
-BEFORE = "0.1.0"
+BEFORE = "0.2.0"
 AFTER = json.loads((ROOT / "src-tauri/tauri.conf.json").read_text())["version"]
 
 

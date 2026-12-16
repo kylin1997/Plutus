@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronRight, Plus, RefreshCw } from 'lucide-react'
 import { amount, categories, type Account, type Category, type PageProps } from './types'
 import { Button } from './ui'
-import Expenses from './Expenses'
+import { ExpenseSummary } from './Expenses'
 import { holdingTotals, valueHolding } from './valuation'
 
 export type OpenAccounts=(filter?:Category|'all', action?:'new'|'review'|null, focus?:string)=>void
@@ -25,7 +25,7 @@ function Panel({rows,title,total,hidden,debt,assets,open}:{rows:Slice[];title:st
     {debt&&<div className="ratio spread">负债率 <strong>{percent(total,assets,hidden)}</strong></div>}
   </section>
 }
-export function Overview({ledger,save,hidden,open}:PageProps & {open:OpenAccounts}){
+export function Overview({ledger,hidden,open,openExpenses}:Omit<PageProps,'save'> & {open:OpenAccounts;openExpenses:()=>void}){
   const active=ledger.accounts.filter(a=>!a.archived)
   const accountGroups=(Object.keys(categories) as Category[]).filter(c=>c!=='liability')
   const assets=accountGroups.flatMap(c=>breakdown(active.filter(a=>a.category===c),()=>categories[c][0]))
@@ -49,7 +49,7 @@ export function Overview({ledger,save,hidden,open}:PageProps & {open:OpenAccount
       <Panel title="资产构成" rows={assets} total={total} hidden={hidden} assets={total} debt={false} open={open}/>
       <Panel title="负债构成" rows={debts} total={owed} hidden={hidden} assets={total} debt open={open}/>
     </div>
-    <Expenses ledger={ledger} hidden={hidden} save={save}/>
+    <ExpenseSummary expenses={ledger.expenses} hidden={hidden} open={openExpenses}/>
     {active.flatMap(a=>a.deposits.filter(d=>d.remind&&d.due<=soon).map(d=>
       <button key={d.id} className="list-row" onClick={()=>open('all',null,a.id)}><span>{a.name} · {d.name}</span>{d.due} 到期<ChevronRight/></button>))}
   </>

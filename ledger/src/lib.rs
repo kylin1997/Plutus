@@ -1,5 +1,6 @@
 //! SQLite is the source of truth for the UI and CLI. Each edit updates its
 //! working rows, history and outbox in the same write transaction.
+pub mod loan;
 mod model;
 mod read;
 mod transfer;

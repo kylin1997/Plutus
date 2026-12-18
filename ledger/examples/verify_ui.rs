@@ -64,6 +64,20 @@ fn main() -> Result<(), String> {
 
 fn ledger_command(db: &mut rusqlite::Connection, input: &Value) -> Result<Value, String> {
     match input["command"].as_str() {
+        Some(command @ ("loan_schedule" | "loan_simulate")) => {
+            use plutus_ledger::loan;
+            let terms =
+                serde_json::from_value(input["args"]["loan"].clone()).map_err(|e| e.to_string())?;
+            if command == "loan_schedule" {
+                Ok(json!(loan::schedule(&terms).map_err(|e| e.to_string())?))
+            } else {
+                let scenario = serde_json::from_value(input["args"]["scenario"].clone())
+                    .map_err(|e| e.to_string())?;
+                Ok(json!(
+                    loan::simulate(&terms, &scenario).map_err(|e| e.to_string())?
+                ))
+            }
+        }
         Some("load_ledger") => {
             let mut state = snapshot(db)?;
             state["cloud"] = json!(false);

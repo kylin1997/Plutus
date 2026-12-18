@@ -18,6 +18,7 @@ type Props = PageProps & {
   action: Action
   onAction: (action: Action) => void
   focusId?: string
+  onLoan?: (id: string) => void
 }
 type Edit = { kind: 'create' | 'edit' | 'balance' | 'archive'; account: Account }
 const order = Object.keys(categories) as Category[]
@@ -195,8 +196,8 @@ function AccountEditor({ edit, hidden, institutions, save, onClose, onSaved }: {
   </Modal>
 }
 
-function AccountWizard({ accounts, initial, onChoose, onDone }: {
-  accounts: Account[]; initial: Filter; onChoose: (account: Account) => void; onDone: () => void
+function AccountWizard({ accounts, initial, onChoose, onDone, onLoan }: {
+  accounts: Account[]; initial: Filter; onChoose: (account: Account) => void; onDone: () => void; onLoan?: (id: string) => void
 }) {
   const [step, setStep] = useState(initial === 'all' ? 0 : order.indexOf(initial))
   const [initialIds] = useState(() => new Set(accounts.map(account => account.id)))
@@ -233,9 +234,15 @@ function AccountWizard({ accounts, initial, onChoose, onDone }: {
         touch.current = { x:event.touches[0].clientX, y:event.touches[0].clientY }
       }} onTouchEnd={swipe}>
         <p>{descriptions[category]}</p>
-        {categories[category].slice(1).map(name => <button key={name} onClick={() => onChoose(emptyAccount(category, name))}>
-          <span>{name}</span><Plus size={18}/>
+        {categories[category].slice(1).map(name => <button key={name} onClick={() => {
+          if (name === '贷款' && onLoan) onLoan('')
+          else onChoose(emptyAccount(category, name))
+        }}>
+          <span>{name === '贷款' && onLoan ? '添加贷款' : name}</span><Plus size={18}/>
         </button>)}
+        {category === 'liability' && onLoan && <button onClick={() => onChoose(emptyAccount(category, '贷款'))}>
+          <span>贷款（只记余额）</span><Plus size={18}/>
+        </button>}
         {added.length > 0 && <p role="status">已保存 {added.length} 个账户 · {added.map(a => a.name).join('、')}</p>}
         <div className="actions">
           {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>上一步</Button>}
@@ -252,7 +259,7 @@ function AccountWizard({ accounts, initial, onChoose, onDone }: {
 
 type ReviewState = '已核对' | '已跳过'
 function Review({ ledger, hidden, save, onDone }: PageProps & {onDone: () => void}) {
-  const [queue] = useState(() => ledger.accounts.filter(account => !account.archived)
+  const [queue] = useState(() => ledger.accounts.filter(account => !account.archived && !account.loan)
     .sort((a,b) => (a.checked_at ?? '').localeCompare(b.checked_at ?? '')).map(a => a.id))
   const [states, setStates] = useState(new Map<string, ReviewState>())
   const [editing, setEditing] = useState<Account | null>(null)
@@ -332,7 +339,7 @@ function AccountRow({ account, hidden, selected, onSelect, onMenu, onUpdate }: {
     {revealed && !account.archived && <button className="account-quick" onClick={() => {
       setRevealed(false)
       onUpdate()
-    }}>更新</button>}
+    }}>{account.loan ? '贷款详情' : '更新'}</button>}
     <button className="account-menu" aria-label={account.name + '更多操作'} onClick={onMenu}><MoreHorizontal size={18}/></button>
   </div>
 }
@@ -354,8 +361,8 @@ function AccountGroup({ group, accounts, institution, hidden }: {
   </div>
 }
 
-function Inspector({ account, save, hidden, ledger, openEdit, onBack, autoAdd }:
-  PageProps & {account:Account; openEdit:(kind:Edit['kind'])=>void; onBack:()=>void; autoAdd:boolean}) {
+function Inspector({ account, save, hidden, ledger, openEdit, onBack, autoAdd, onLoan }:
+  PageProps & {account:Account; openEdit:(kind:Edit['kind'])=>void; onBack:()=>void; autoAdd:boolean; onLoan?: Props['onLoan']}) {
   const history = ledger.history.filter(item => item.account_id === account.id)
   const Icon = icons[account.category]
   return <section className="account-inspector" data-category={account.category}>
@@ -364,7 +371,7 @@ function Inspector({ account, save, hidden, ledger, openEdit, onBack, autoAdd }:
     <h2>{account.name}</h2>
     <strong className="account-total num">{amount(account.balance,hidden)}</strong>
     <div className="muted">人民币 · {checkedAt(account)}</div>
-    <div className="actions">
+    {!account.loan && <div className="actions">
       {!account.archived && <>
         <Button onClick={() => openEdit('balance')}>更新{balanceLabel(account)}</Button>
         <Button variant="outline" onClick={() => openEdit('edit')}>编辑账户</Button>
@@ -372,7 +379,8 @@ function Inspector({ account, save, hidden, ledger, openEdit, onBack, autoAdd }:
       <Button variant={account.archived ? 'default' : 'ghost'} onClick={() => openEdit('archive')}>
         {account.archived ? '恢复账户' : '归档'}
       </Button>
-    </div>
+    </div>}
+    {account.subtype === '贷款' && <Details account={account} save={save} hidden={hidden} onLoan={onLoan}/>}
     {!account.archived && (account.category === 'investment' || account.subtype === '储蓄卡') &&
       <Details account={account} save={save} hidden={hidden} autoAdd={autoAdd}/>}
     <dl className="account-data">
@@ -392,7 +400,7 @@ function Inspector({ account, save, hidden, ledger, openEdit, onBack, autoAdd }:
   </section>
 }
 
-export default function Accounts({ ledger, save, hidden, action, filter, onFilter, onAction, focusId }: Props) {
+export default function Accounts({ ledger, save, hidden, action, filter, onFilter, onAction, focusId, onLoan }: Props) {
   const [archived, setArchived] = useState(false)
   const [query, setQuery] = useState('')
   const [byInstitution, setByInstitution] = useState(false)
@@ -462,7 +470,7 @@ export default function Accounts({ ledger, save, hidden, action, filter, onFilte
   if (action === 'review') return <Review ledger={ledger} save={save} hidden={hidden} onDone={() => onAction(null)} />
   return <>
     {action === 'new' ? <AccountWizard accounts={ledger.accounts} initial={filter}
-      onChoose={account => setEdit({kind:'create',account})} onDone={() => onAction(null)} /> :
+      onChoose={account => setEdit({kind:'create',account})} onLoan={onLoan && (id => {onAction(null); onLoan(id)})} onDone={() => onAction(null)} /> :
       <section className={'account-page' + (mobileDetail && selected ? ' account-detail-open' : '')}>
         <div className="account-header">
           <h1>我的资产</h1>
@@ -495,7 +503,12 @@ export default function Accounts({ ledger, save, hidden, action, filter, onFilte
                 <AccountGroup group={key} accounts={accounts} institution={byInstitution} hidden={hidden} />
                 {accounts.map(account => <AccountRow key={account.id} account={account} hidden={hidden}
                   selected={account.id === selected?.id} onSelect={() => select(account.id)}
-                  onMenu={() => setMenu(account)} onUpdate={() => setEdit({kind:'balance',account})}/>)}
+                  onMenu={() => setMenu(account)} onUpdate={() => {
+                    if (account.loan) {
+                      if (onLoan) onLoan(account.id)
+                      else select(account.id)
+                    } else setEdit({kind:'balance',account})
+                  }}/>)}
               </section>
             })}
             {matching.length === 0 && <p className="account-empty">
@@ -504,23 +517,28 @@ export default function Accounts({ ledger, save, hidden, action, filter, onFilte
           </section>
           {selected ? <Inspector key={selected.id} account={selected} save={save} ledger={ledger} hidden={hidden}
             autoAdd={autoAdd===selected.id && selected.revision===1} onBack={() => setMobileDetail(false)}
-            openEdit={kind => setEdit({kind,account:selected})} /> : <div className="account-empty account-placeholder">
+            onLoan={onLoan} openEdit={kind => {if (!selected.loan) setEdit({kind,account:selected})}} /> : <div className="account-empty account-placeholder">
               {matching.length ? '选择一个账户查看明细' : '暂无账户明细'}
             </div>}
         </div>
       </section>}
     {menu && <Modal title={menu.name} onClose={() => setMenu(null)}>
       <div className="account-form">
-        {!menu.archived && <>
-          <Button onClick={() => {setEdit({kind:'balance', account:menu}); setMenu(null)}}>更新{balanceLabel(menu)}</Button>
-          <Button variant="outline" onClick={() => {setEdit({kind:'edit',account:menu}); setMenu(null)}}>编辑账户</Button>
+        {menu.loan ? <Button disabled={!onLoan} onClick={() => {
+          setMenu(null)
+          onLoan?.(menu.id)
+        }}>贷款详情</Button> : <>
+          {!menu.archived && <>
+            <Button onClick={() => {setEdit({kind:'balance', account:menu}); setMenu(null)}}>更新{balanceLabel(menu)}</Button>
+            <Button variant="outline" onClick={() => {setEdit({kind:'edit',account:menu}); setMenu(null)}}>编辑账户</Button>
+          </>}
+          <Button variant="outline" onClick={() => {setEdit({kind:'archive',account:menu}); setMenu(null)}}>
+            {menu.archived ? '恢复账户' : '归档账户'}
+          </Button>
         </>}
-        <Button variant="outline" onClick={() => {setEdit({kind:'archive',account:menu}); setMenu(null)}}>
-          {menu.archived ? '恢复账户' : '归档账户'}
-        </Button>
       </div>
     </Modal>}
-    {edit && <AccountEditor edit={edit} institutions={institutions} hidden={hidden} save={save}
+    {edit && !ledger.accounts.find(account => account.id === edit.account.id)?.loan && <AccountEditor edit={edit} institutions={institutions} hidden={hidden} save={save}
       onClose={() => setEdit(null)} onSaved={saved} />}
   </>
 }

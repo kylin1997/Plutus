@@ -1,3 +1,5 @@
+import type { Profile, Schedule, LoanMonth } from "./loans"
+export type { LoanMonth } from "./loans"
 export type Category = 'liquid' | 'investment' | 'fixed_asset' | 'receivable' | 'liability'
 export const categories = {
   liquid: ['现金与存款', '储蓄卡', '网络帐户', '其它'],
@@ -28,6 +30,7 @@ export interface Deposit {
   remind: boolean
 }
 export interface Account {
+  loan?: Profile | null
   id: string
   revision: number
   category: Category
@@ -64,6 +67,9 @@ export interface Entry {
   reason: string
 }
 export interface Ledger {
+  schedules: Record<string, Schedule>
+  loan_months: LoanMonth[]
+  loan_replacements:Record<string,string>
   accounts: Account[]
   expenses: Expense[]
   deleted_expenses?: Record<string,number>

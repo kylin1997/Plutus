@@ -219,6 +219,19 @@ async fn export_ledger(app: AppHandle, format: String) -> Result<bool, String> {
     .map_err(|error| error.to_string())?
 }
 
+#[tauri::command]
+fn loan_schedule(loan: ledger::loan::Loan) -> Result<ledger::loan::Schedule, String> {
+    ledger::loan::schedule(&loan).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn loan_simulate(
+    loan: ledger::loan::Loan,
+    scenario: ledger::loan::Scenario,
+) -> Result<ledger::loan::Simulation, String> {
+    ledger::loan::simulate(&loan, &scenario).map_err(|e| e.to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -255,6 +268,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            loan_schedule,
+            loan_simulate,
             load_ledger,
             save_changes,
             set_amount_visibility,

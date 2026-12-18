@@ -1,0 +1,25 @@
+.loan-drawer { display: grid; gap: 14px; }
+.loan-drawer h3, .loan-drawer p { margin: 0; }
+.loan-drawer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.loan-drawer-check { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.loan-drawer-check input { width: auto; }
+.loan-drawer-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.loan-drawer-hint { padding: 10px; border-radius: 8px; background: var(--surface, #f3f5f8); font-size: .9rem; }
+.loan-drawer-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 520px) { .loan-drawer-grid { grid-template-columns: 1fr; } }
+@media (min-width: 761px) {
+  dialog:has(.loan-drawer-side) {
+    margin: 0 0 0 auto;
+    width: min(540px, 100vw);
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 18px 0 0 18px;
+  }
+}
+.loan-drawer-side .loan-drawer-actions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}

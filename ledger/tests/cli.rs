@@ -178,3 +178,131 @@ fn invalid_requests_never_create_or_upgrade_a_database() {
         .unwrap();
     invoke(&f.path, &["status"], 4);
 }
+
+#[test]
+fn loans_report_working_terms_schedule_simulations_and_linked_expenses() {
+    let mut f = Fixture::new();
+    let mut mortgage = account("mortgage", "liability", "贷款", 120_000);
+    let terms = json!({
+        "principal":120_000,"periods":12,"annual_rate_ppm":0,"method":"EqualPrincipal",
+        "next_due":"2027-01-31","contract_day":31,"regular_amount":null,"changes":[]
+    });
+    mortgage["checked"] = json!(true);
+    mortgage["account"]["loan"] = json!({
+        "kind":"房贷","terms":terms,"linked":true,"card":null,"pending":false,
+        "events":[{
+            "id":"0aa05281-640e-41d5-bd98-c4b109870a75","kind":"open","date":"2027-01-01",
+            "before":null,"after":terms,"principal":0,"interest":0,"fee":0,"debit":0,"strategy":null,
+            "card":null,"card_balance":null,"corrects":null,"regular":false
+        }],
+        "replacement":"manual","linked_from":"2027-01"
+    });
+    f.writer
+        .execute_batch(
+            "
+      INSERT INTO annual_plan(id,ledger_id,year) VALUES('year','main',2027);
+      INSERT INTO plan_item(id,plan_id,name,kind,amount_minor,frequency,start_month,end_month)
+      VALUES('manual','year','mortgage','stable',13000,'monthly',1,12);",
+        )
+        .unwrap();
+    plutus_ledger::save(&mut f.writer, json!([mortgage]), "mortgage-add").unwrap();
+
+    let before = fs::read(&f.path).unwrap();
+    let data = f.run(&["loans", "list"]);
+    assert_eq!(data["data"]["loans"][0]["principal_minor"], "120000");
+    let shown = f.run(&["loans", "show", "mortgage"]);
+    assert_eq!(
+        shown["data"]["forecast"]["next_installment"]["payment_minor"],
+        "10000"
+    );
+    assert_eq!(shown["data"]["forecast"]["payoff_date"], "2027-12-31");
+    let plan = f.run(&[
+        "loans",
+        "schedule",
+        "mortgage",
+        "--from",
+        "2027-02-28",
+        "--to",
+        "2027-02-28",
+    ]);
+    let rows = plan["data"]["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["number"], 2);
+    assert_eq!(rows[0]["closing_minor"], "100000");
+    let history = f.run(&[
+        "loans",
+        "history",
+        "mortgage",
+        "--from",
+        "2027-01-01",
+        "--to",
+        "2027-01-01",
+    ]);
+    assert_eq!(history["data"]["events"][0]["kind"], "open");
+    let amounts = f.run(&[
+        "loans",
+        "simulate",
+        "mortgage",
+        "--amount",
+        "100",
+        "--amount",
+        "200.01",
+        "--strategy",
+        "shorten",
+        "--fee",
+        "0.03",
+    ]);
+    let variants = amounts["data"]["simulations"].as_array().unwrap();
+    assert_eq!(variants.len(), 2);
+    assert_eq!(variants[0]["baseline"]["total_principal_minor"], "120000");
+    assert_eq!(variants[1]["baseline"]["total_principal_minor"], "120000");
+    assert_eq!(variants[0]["revised"]["periods"], 11);
+    assert_eq!(variants[1]["revised"]["periods"], 10);
+    assert_eq!(variants[1]["cash_required_minor"], "20004");
+    assert_eq!(variants[1]["net_saving_minor"], "-3");
+
+    let expenses = f.run(&["expenses", "--year", "2027"]);
+    assert_eq!(
+        expenses["data"]["loan_monthly"].as_array().unwrap().len(),
+        12
+    );
+    assert_eq!(expenses["data"]["estimated_expense_minor"], "120000");
+    assert_eq!(expenses["data"]["items"][0]["occurrences"], 0);
+    invoke(
+        &f.path,
+        &["loans", "show", "mortgage", "--projection", "confirmed"],
+        2,
+    );
+    invoke(&f.path, &["loans", "show", "missing"], 2);
+    for amount in ["0", "1.001", "-1", "1200.01"] {
+        invoke(
+            &f.path,
+            &[
+                "loans",
+                "simulate",
+                "mortgage",
+                "--amount",
+                amount,
+                "--strategy",
+                "shorten",
+            ],
+            2,
+        );
+    }
+    assert_eq!(fs::read(&f.path).unwrap(), before);
+    let confirmed = account("mortgage", "liability", "贷款", 150_000);
+    f.writer.execute(
+        "INSERT INTO confirmed_record(entity_type,entity_id,server_version,payload_json,confirmed_at)
+         VALUES('account','mortgage','v1',?1,'2026-12-31T00:00:00Z')",
+        [confirmed.to_string()]
+    ).unwrap();
+    let confirmed = f.run(&["loans", "show", "mortgage", "--projection", "confirmed"]);
+    assert_eq!(confirmed["data"]["actual"]["principal_minor"], "150000");
+    assert_eq!(confirmed["data"]["actual"]["status"], "balance_only");
+    assert!(confirmed["data"]["forecast"].is_null());
+    invoke(
+        &f.path,
+        &["loans", "schedule", "mortgage", "--projection", "confirmed"],
+        2,
+    );
+}

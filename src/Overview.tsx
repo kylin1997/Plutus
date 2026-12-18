@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ChevronRight, Plus, RefreshCw } from 'lucide-react'
 import { amount, categories, type Account, type Category, type PageProps } from './types'
 import { Button } from './ui'
-import { ExpenseSummary } from './Expenses'
+import { ExpenseSummary, loanMonths, loanReplacementCutoffs } from './Expenses'
 import { holdingTotals, valueHolding } from './valuation'
 
 export type OpenAccounts=(filter?:Category|'all', action?:'new'|'review'|null, focus?:string)=>void
@@ -49,7 +49,7 @@ export function Overview({ledger,hidden,open,openExpenses}:Omit<PageProps,'save'
       <Panel title="资产构成" rows={assets} total={total} hidden={hidden} assets={total} debt={false} open={open}/>
       <Panel title="负债构成" rows={debts} total={owed} hidden={hidden} assets={total} debt open={open}/>
     </div>
-    <ExpenseSummary expenses={ledger.expenses} hidden={hidden} open={openExpenses}/>
+    <ExpenseSummary expenses={ledger.expenses} loans={loanMonths(ledger)} replacementCutoffs={loanReplacementCutoffs(ledger)} hidden={hidden} open={openExpenses}/>
     {active.flatMap(a=>a.deposits.filter(d=>d.remind&&d.due<=soon).map(d=>
       <button key={d.id} className="list-row" onClick={()=>open('all',null,a.id)}><span>{a.name} · {d.name}</span>{d.due} 到期<ChevronRight/></button>))}
   </>

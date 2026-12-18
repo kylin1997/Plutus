@@ -68,43 +68,90 @@ static void pull(CKDatabase *db, NSString *cursor, Reply reply) {
     [db addOperation:fetch];
 }
 
-static void push(CKDatabase *db, NSDictionary *event, Reply reply) {
+static void fetchHeads(CKDatabase *db, NSArray *members, NSUInteger index,
+    NSMutableArray *heads, void (^done)(NSDictionary *)) {
+    if (index == members.count) {
+        done(nil);
+        return;
+    }
+    NSDictionary *event = members[index];
     CKRecordID *headID = [[CKRecordID alloc] initWithRecordName:event[@"key"] zoneID:ledgerZone()];
     [db fetchRecordWithID:headID completionHandler:^(CKRecord *current, NSError *error) {
         if (error && error.code != CKErrorUnknownItem) {
-            reply(failure(error));
+            done(failure(error));
             return;
         }
-        long long base = [current[@"version"] longLongValue];
-        if (base + 1 != [event[@"version"] longLongValue]) {
-            reply(@{@"changed":@YES});
+        if ([current[@"version"] longLongValue] + 1 != [event[@"version"] longLongValue]) {
+            done(@{@"changed":@YES});
             return;
         }
         CKRecord *head = current ?: [[CKRecord alloc] initWithRecordType:@"PlutusHead" recordID:headID];
         head[@"version"] = event[@"version"];
-        CKRecordID *changeID = [[CKRecordID alloc] initWithRecordName:
-            [@"e:" stringByAppendingString:event[@"operation"]] zoneID:ledgerZone()];
-        CKRecord *change = [[CKRecord alloc] initWithRecordType:@"PlutusChange" recordID:changeID];
-        NSData *bytes = [NSJSONSerialization dataWithJSONObject:event options:0 error:nil];
-        change[@"event"] = [[NSString alloc] initWithData:bytes encoding:NSUTF8StringEncoding];
-        CKModifyRecordsOperation *save = [[CKModifyRecordsOperation alloc]
-            initWithRecordsToSave:@[head, change] recordIDsToDelete:nil];
-        save.savePolicy = CKRecordSaveIfServerRecordUnchanged;
-        save.atomic = YES;
-        save.modifyRecordsCompletionBlock = ^(NSArray<CKRecord *> *saved,
-            NSArray<CKRecordID *> *deleted, NSError *problem) {
-            NSDictionary *partial = problem.userInfo[CKPartialErrorsByItemIDKey];
-            NSError *headFailure = partial[headID];
-            if (problem.code == CKErrorServerRecordChanged || headFailure.code == CKErrorServerRecordChanged) {
-                reply(@{@"changed":@YES});
-            } else if (problem) {
-                reply(failure(problem));
+        [heads addObject:head];
+        fetchHeads(db, members, index + 1, heads, done);
+    }];
+}
+
+static void push(CKDatabase *db, NSDictionary *event, Reply reply) {
+    CKRecordID *changeID = [[CKRecordID alloc] initWithRecordName:
+        [@"e:" stringByAppendingString:event[@"operation"]] zoneID:ledgerZone()];
+    [db fetchRecordWithID:changeID completionHandler:^(CKRecord *existing, NSError *error) {
+        if (existing) {
+            NSData *bytes = [existing[@"event"] dataUsingEncoding:NSUTF8StringEncoding];
+            NSDictionary *stored = bytes ? [NSJSONSerialization JSONObjectWithData:bytes options:0 error:nil] : nil;
+            if (![stored isEqual:event] || !existing.modificationDate) {
+                reply(@{@"error":@"同一操作的本机与云端内容不同"});
             } else {
-                NSDate *timestamp = saved.firstObject.modificationDate ?: [NSDate date];
-                reply(@{@"confirmed_at":[[NSISO8601DateFormatter new] stringFromDate:timestamp]});
+                reply(@{@"confirmed_at":[[NSISO8601DateFormatter new] stringFromDate:existing.modificationDate]});
             }
-        };
-        [db addOperation:save];
+            return;
+        }
+        if (error && error.code != CKErrorUnknownItem) {
+            reply(failure(error));
+            return;
+        }
+        NSArray *members = event[@"members"] ?: @[event];
+        NSMutableArray *records = [NSMutableArray array];
+        fetchHeads(db, members, 0, records, ^(NSDictionary *problem) {
+            if (problem) {
+                reply(problem);
+                return;
+            }
+            CKRecord *change = [[CKRecord alloc] initWithRecordType:@"PlutusChange" recordID:changeID];
+            NSData *bytes = [NSJSONSerialization dataWithJSONObject:event options:0 error:nil];
+            if (!bytes) {
+                reply(@{@"error":@"无法编码同步记录"});
+                return;
+            }
+            change[@"event"] = [[NSString alloc] initWithData:bytes encoding:NSUTF8StringEncoding];
+            [records addObject:change];
+            CKModifyRecordsOperation *save = [[CKModifyRecordsOperation alloc]
+                initWithRecordsToSave:records recordIDsToDelete:nil];
+            save.savePolicy = CKRecordSaveIfServerRecordUnchanged;
+            save.atomic = YES;
+            save.modifyRecordsCompletionBlock = ^(NSArray<CKRecord *> *saved,
+                NSArray<CKRecordID *> *deleted, NSError *problem) {
+                NSDictionary *partial = problem.userInfo[CKPartialErrorsByItemIDKey];
+                BOOL changed = problem.code == CKErrorServerRecordChanged;
+                for (NSError *item in partial.allValues) {
+                    changed |= item.code == CKErrorServerRecordChanged;
+                }
+                if (changed) {
+                    reply(@{@"changed":@YES});
+                } else if (problem) {
+                    reply(failure(problem));
+                } else {
+                    for (CKRecord *record in saved) {
+                        if ([record.recordID isEqual:changeID] && record.modificationDate) {
+                            reply(@{@"confirmed_at":[[NSISO8601DateFormatter new] stringFromDate:record.modificationDate]});
+                            return;
+                        }
+                    }
+                    reply(@{@"error":@"缺少云端确认时间"});
+                }
+            };
+            [db addOperation:save];
+        });
     }];
 }
 

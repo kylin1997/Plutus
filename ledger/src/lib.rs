@@ -1,5 +1,6 @@
 //! SQLite is the source of truth for the UI and CLI. Each edit updates its
 //! working rows, history and outbox in the same write transaction.
+pub mod loan;
 mod model;
 mod read;
 mod transfer;
@@ -55,7 +56,7 @@ fn open_impl(path: &Path, create: bool) -> Result<Connection> {
         |r| r.get(0),
     )?;
     ensure!(
-        version == "3-draft",
+        matches!(version.as_str(), "3-draft" | "4-loans"),
         "账本格式不兼容，无法打开版本 {version}"
     );
     tx.execute_batch(
@@ -68,7 +69,9 @@ fn open_impl(path: &Path, create: bool) -> Result<Connection> {
          INSERT OR IGNORE INTO ledger(id,name,time_zone) VALUES ('main','家庭账本','Asia/Shanghai');
          INSERT OR IGNORE INTO local_sync_status(ledger_id) VALUES ('main');"
     )?;
+    tx.execute_batch(loan::SCHEMA)?;
     tx.commit()?;
+
     Ok(db)
 }
 
@@ -115,6 +118,17 @@ fn save_batch(
         ensure!(original == request, "重复操作编号对应不同内容");
         return Ok(());
     }
+    let paired = loan::validate_batch(&tx, &edits)?;
+    if edits.iter().any(
+        |edit| matches!(edit,Change::Account{account,history:Some(_),..} if account.loan.is_some()),
+    ) {
+        // The first sync after a restore must check the entire private zone
+        // before it can upload the restored working state as new records.
+        tx.execute(
+            "INSERT OR REPLACE INTO schema_meta(key,value) VALUES('loan_restore_pending','1')",
+            [],
+        )?;
+    }
     let at = Utc::now().to_rfc3339_opts(SecondsFormat::Micros, true);
     for (index, mut edit) in edits.into_iter().enumerate() {
         let op = if index == 0 {
@@ -129,6 +143,12 @@ fn save_batch(
         };
         let key = format!("{kind}:{id}");
         let payload = serde_json::to_string(&edit)?;
+        if paired {
+            tx.execute(
+                "INSERT INTO operation_member(group_id,operation_id,aggregate_key) VALUES(?,?,?)",
+                params![operation_id, op, key],
+            )?;
+        }
         tx.execute(
             "INSERT INTO local_operation(operation_id,aggregate_key,base_cloud_version,payload_json,depends_on,state,recorded_at,sequence)
              VALUES (?1,?2,(SELECT server_version FROM confirmed_record WHERE entity_type=?3 AND entity_id=?4),?5,
@@ -217,6 +237,7 @@ fn apply(db: &Connection, edit: &mut Change, op: &str, at: &str, remote: bool) -
             account.revision = revision + 1;
             write_account(db, account, at, remote)?;
             write_details(db, account, settlement.as_ref(), at)?;
+            loan::store(db, account)?;
             if let Some(rows) = history {
                 ensure!(!remote, "同步记录不可带入本地备份");
                 transfer::restore_history(db, account, rows)?;
@@ -313,6 +334,12 @@ fn write_details(
 fn write_expense(db: &Connection, e: &mut Expense, remote: bool) -> Result<()> {
     e.name = e.name.trim().to_owned();
     e.validate()?;
+    if !remote && (e.deleted || e.frequency != "monthly") && e.revision > 0 {
+        ensure!(
+            !loan::replacements(&accounts(db)?).contains_key(e.id.as_str()),
+            "该手工月供已有贷款替换记录，请保留原项目以核对历史"
+        );
+    }
     let revision: i64 = db
         .query_row(
             "SELECT revision FROM expense_revision WHERE id=?1",

@@ -120,3 +120,16 @@ dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:20px 20px 0 0;
 input,select,textarea{font-size:16px}
 .list-row{flex-wrap:wrap}
 }
+
+.nav-links summary {cursor:pointer;color:#777685;font-size:12px;padding:10px 14px 6px}
+.nav-links details button {width:100%}
+@media(min-width:761px){
+ nav {overflow:auto}
+ .nav-links details:last-of-type {border-bottom:1px solid var(--line);padding-bottom:10px}
+}
+@media(max-width:760px){
+ .nav-links {overflow-x:auto;justify-content:flex-start}
+ .nav-links details {display:contents}
+ .nav-links summary {display:none}
+ .nav-links button {min-width:max-content;padding-inline:10px}
+}

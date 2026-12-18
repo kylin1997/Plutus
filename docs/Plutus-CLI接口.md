@@ -46,3 +46,17 @@ Mac 安装包包含独立的 Rust 只读程序 `/Applications/Plutus.app/Content
 ## 验证
 
 运行 `cargo test --locked --manifest-path ledger/Cargo.toml --test cli`。测试覆盖只读权限、工作与确认视图、持仓估值、日期过滤和错误处理。[校验技能](../skills/plutus-verify/SKILL.md)另用同一账本检查界面与 CLI 汇总。
+
+## 贷款命令设计
+
+D06 已通过本地 CLI 测试，尚未发布。复用现有只读连接、元数据、权限和退出码。ID 是负债账户 ID。每条命令在同一事务读取 working 或 confirmed。已确认投影缺失时明确返回不可用，不回退到工作视图。查询和试算均不得创建文件或同步。
+
+| 命令 | data 内容 |
+| --- | --- |
+| `plutus loans list --json` | 贷款 ID、类型、已核对本金、状态及待补充标志，支持 --include-archived |
+| `plutus loans show ID --json` | actual 中的本金、条款和核对点，forecast 中的下期本息、结清日、剩余利息，assumptions 中的利率和计息假设 |
+| `plutus loans schedule ID --from 2027-01-01 --to 2027-12-31 --json` | 按完整计划生成后，以应还日过滤，含首尾两日 |
+| `plutus loans history ID --json` | 按操作显示正常还款、提前还款、结清及纠正，附原操作引用。可用 --from 和 --to 按业务日期筛选 |
+| `plutus loans simulate ID --amount 100000 --strategy shorten --json` | 原计划、方案、预计本息、期数、结清日、费用和净节省。支持多次 --amount 独立比较 |
+
+--strategy 支持 shorten、reduce、settle。--amount 和可选 --fee 用元，最多两位小数，费用默认零，输出金额均为分的十进制字符串。--after-period 默认 0，表示从当前已核对余额开始。正整数表示第几期正常还款后。结清金额必须等于该时点本金。类型不支持、无效日期、未知 ID、缺少必要条款、负费用、零或超额还本返回 2，错误 JSON 写入 stderr。数据库不可读返回 3，损坏或版本不兼容返回 4。禁止为读取而升级数据库。

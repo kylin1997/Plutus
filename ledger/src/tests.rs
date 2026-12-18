@@ -65,7 +65,7 @@ fn failed_batch_is_atomic() {
     assert!(save(&mut db, edits, "invalid").is_err());
     assert_eq!(
         snapshot(&db).unwrap(),
-        json!({"accounts":[],"expenses":[],"history":[],"pending":0})
+        json!({"accounts":[],"expenses":[],"history":[],"pending":0,"loan_replacements":{},"schedules":{},"loan_months":[]})
     );
     let mut negative = card();
     negative["balance"] = json!(2_999_999);

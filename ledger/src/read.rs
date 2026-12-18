@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 
 pub(crate) fn read_account(row: &Row<'_>) -> rusqlite::Result<Account> {
     Ok(Account {
+        loan: None,
         id: row.get("id")?,
         revision: row.get("local_revision")?,
         category: row.get("category")?,
@@ -24,6 +25,9 @@ pub(crate) fn read_account(row: &Row<'_>) -> rusqlite::Result<Account> {
 }
 
 pub(crate) fn read_details(db: &Connection, account: &mut Account) -> rusqlite::Result<()> {
+    if account.subtype == "贷款" {
+        account.loan = crate::loan::load(db, &account.id, account.balance)?;
+    }
     if account.subtype == "储蓄卡" {
         account.deposits = db.prepare_cached(
             "SELECT * FROM term_deposit WHERE account_id=?1 AND closed_at IS NULL ORDER BY due_date,id"
@@ -119,8 +123,9 @@ pub(crate) fn snapshot(db: &Connection) -> rusqlite::Result<Value> {
         "SELECT count(*) FROM local_operation WHERE state IN ('pending','sending','failed','conflict')",
         [], |r| r.get(0)
     )?;
-    let mut snapshot =
-        json!({"accounts":accounts,"expenses":expenses,"history":history,"pending":pending});
+    let (schedules, loan_months) = crate::loan::projections(&accounts)
+        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(e.into()))?;
+    let mut snapshot = json!({"loan_replacements":crate::loan::replacements(&accounts),"schedules":schedules,"loan_months":loan_months,"accounts":accounts,"expenses":expenses,"history":history,"pending":pending});
     let deleted = db
         .prepare(
             "SELECT id,revision FROM expense_revision WHERE NOT EXISTS

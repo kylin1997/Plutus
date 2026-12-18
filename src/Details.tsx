@@ -9,7 +9,7 @@ import {
 import type { Settlement } from './valuation'
 import './details.css'
 
-type Props = { account: Account; save: Save; hidden: boolean; autoAdd?: boolean }
+type Props = { account: Account; save: Save; hidden: boolean; autoAdd?: boolean; onLoan?: (id: string) => void }
 type EditProps = { account: Account; save: Save; close: () => void }
 type Result<T> = { data: T; error?: never } | { data?: never; error: string }
 
@@ -354,6 +354,16 @@ function Investment({ account, save, hidden, autoAdd }: Props) {
 
 export default function Details(props: Props) {
   const key = props.account.id + ':' + props.account.revision
+  if (props.account.subtype === '贷款') {
+    const { account, hidden, onLoan } = props
+    if (account.archived && !account.loan) return null
+    return <div className="dt-actions">
+      {onLoan && <Button disabled={hidden && !account.loan} onClick={() => onLoan(account.id)}>
+        {account.loan ? '贷款详情' : '补充贷款条款'}
+      </Button>}
+      {!account.loan && <span className="muted">待补充贷款条款</span>}
+    </div>
+  }
   if (props.account.subtype === '储蓄卡') return <Savings key={key} {...props}/>
   if (props.account.category === 'investment') return <Investment key={key} {...props}/>
   return null

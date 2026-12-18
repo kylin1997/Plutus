@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {createRoot} from 'react-dom/client'
 import {invoke} from '@tauri-apps/api/core'
-import { CalendarDays, ChartNoAxesCombined, Cloud, Database, Eye, EyeOff, History, House, Settings2, Wallet } from 'lucide-react'
+import { Calculator, Landmark, CalendarDays, ChartNoAxesCombined, Cloud, Database, Eye, EyeOff, History, House, Settings2, Wallet } from 'lucide-react'
 import './style.css'
 import Expenses from './Expenses'
+import Loans from './LoanPages'
 import Accounts from './Accounts'
 import { Overview, Investments, type OpenAccounts } from './Overview'
 import Settings, { type StorageLocation } from './Settings'
@@ -14,10 +15,12 @@ import { amount, type Change, type Category, type Ledger, type Save } from './ty
 
 const pages=[
   ['overview','总览',House],['accounts','全部资产',Wallet],['invest','投资管理',ChartNoAxesCombined],
-  ['expenses','固定开支',CalendarDays],['history','变动历史',History],['settings','设置',Settings2]
+  ['expenses','固定开支',CalendarDays],['history','变动历史',History],['settings','设置',Settings2],['loans','贷款管理',Landmark],['calculator','提前还款计算器',Calculator]
 ] as const
 type Page=typeof pages[number][0]
-type Conflict={id:string;local:Change;remote:Change;base:Change|null;local_at:string;remote_at:string}
+type ConflictMember={key:string;local:Change|null;remote:Change|null;base:Change|null;local_at:string;remote_at:string}
+type QueuedConflictOperation={id:string;at:string;changes:{key:string;before:Change|null;after:Change}[]}
+type Conflict=ConflictMember & {id:string;members?:ConflictMember[];queue?:QueuedConflictOperation[]}
 type Data=Ledger & {cloud:boolean;conflicts:Conflict[];storage?:StorageLocation}
 
 function legacyPrivacy() {
@@ -27,6 +30,8 @@ function describe(c:Change,hidden:boolean){
   if('expense' in c)return c.expense.name+' · '+(c.expense.deleted?'已删除':amount(c.expense.amount,hidden)+' 元')
   const a=c.account
   return [a.institution,a.name,a.archived?'已归档':amount(a.balance,hidden)+' 元',
+    a.loan && [a.loan.kind, (a.loan.terms.annual_rate_ppm/10000)+'%',a.loan.terms.periods+' 期',
+      a.archived?'已结清':'下次还款 '+a.loan.terms.next_due,a.loan.pending?'银行卡待核对':''].filter(Boolean).join(' · '),
     ...a.deposits.map(d=>d.name+' '+amount(d.principal,hidden)+' 元'),
     ...a.holdings.map(h=>h.name+' '+(hidden?'••••':h.quantity+' × '+h.current_price))].filter(Boolean).join(' · ')
 }
@@ -43,6 +48,7 @@ function App(){
   const [error,setError]=useState('')
   const [syncError,setSyncError]=useState('')
   const [syncing,setSyncing]=useState(false)
+  const [reviewedConflicts,setReviewedConflicts]=useState<Record<string,string[]>>({})
   const [search,setSearch]=useState('')
   const activeSync=useRef(false)
   const loadSequence = useRef(0)
@@ -148,8 +154,16 @@ function App(){
   const props={ledger,save,hidden}
   const syncLabel=ledger.conflicts.length?ledger.conflicts.length+' 项冲突待核对':!ledger.cloud?'本机账本':syncing?'同步中…':syncError?'同步暂停':ledger.pending?ledger.pending+' 项待同步':'iCloud 已同步'
   return <div className="layout">
-    <nav><div className="brand">Plutus</div><div className="nav-links">{pages.map(([id,title,Icon])=>
-      <button key={id} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/>{title}</button>)}</div>
+    <nav><div className="brand">Plutus</div><div className="nav-links">{[
+        {label:'',items:[0]}, {label:'资产管理',items:[1,2,6]}, {label:'收支管理',items:[3]},
+        {label:'财务工具',items:[7]}, {label:'',items:[4,5]},
+      ].map(({label,items})=>{
+        const links=items.map(i=>{
+          const [id,title,Icon]=pages[i]
+          return <button key={id} aria-current={page===id?'page':undefined} onClick={()=>go(id)}><Icon/>{title}</button>
+        })
+        return label?<details key={label} open><summary>{label}</summary>{links}</details>:links
+      })}</div>
       <button className="nav-sync" onClick={()=>go('settings')}>{ledger.cloud?<Cloud/>:<Database/>}{syncLabel}</button>
     </nav>
     <main ref={main}>
@@ -161,7 +175,8 @@ function App(){
       {privacyError && <p role="alert">{privacyError}</p>}
       {page!=='settings'&&(syncError||ledger.conflicts.length>0)&&<Button variant="outline" onClick={()=>go('settings')}>{syncLabel} · 查看详情</Button>}
       {page==='overview'&&<Overview ledger={ledger} hidden={hidden} open={open} openExpenses={()=>go('expenses')}/>}
-      {page==='accounts'&&<Accounts key={focus} {...props} action={action} onAction={setAction} focusId={focus} filter={filter} onFilter={setFilter}/>}
+      {page==='accounts'&&<Accounts onLoan={id=>{go('loans');setFocus(id)}} key={focus} {...props} action={action} onAction={setAction} focusId={focus} filter={filter} onFilter={setFilter}/>}
+      {(page==='loans'||page==='calculator')&&<Loans key={page+String(focus)} {...props} calculator={page==='calculator'} focus={focus}/>}
       {page==='invest'&&<Investments ledger={ledger} hidden={hidden} open={open}/>}
       {page==='expenses'&&<Expenses {...props}/>}
       {page==='history'&&<>
@@ -180,10 +195,38 @@ function App(){
           {ledger.cloud&&<Button disabled={syncing} onClick={synchronize}>检查同步</Button>}
           {syncError&&<p role="alert">{syncError}</p>}
           {ledger.conflicts.map(c=><div className="conflict" key={c.id}>
-            <h2>核对两份记录</h2><p>上次同步 · {c.base?describe(c.base,hidden):'无记录'}</p>
-            {(['local','remote'] as const).map(side=><div key={side}><p>{describe(c[side],hidden)}</p>
-              <small>{new Date(c[side==='local'?'local_at':'remote_at']).toLocaleString('zh-CN')}</small>
-              <Button variant="outline" disabled={syncing} onClick={()=>resolve(c.id,side)}>采用{side==='local'?'本机':'另一设备'}记录</Button></div>)}
+            <h2>{c.members?'核对整笔冲突':'核对两份记录'}</h2>
+            {(c.members??[c]).map(member=><div key={member.key}>
+              <p>上次同步 · {member.base?describe(member.base,hidden):'无记录'}</p>
+              {(['local','remote'] as const).map(side=>{
+                const candidate=member[side]
+                const at=member[side==='local'?'local_at':'remote_at']
+                return <div key={side}>
+                  <p>{side==='local'?'本机':'另一设备'} · {candidate?describe(candidate,hidden):'无记录'}</p>
+                  {at&&<small>{new Date(at).toLocaleString('zh-CN')}</small>}
+                </div>
+              })}
+            </div>)}
+            {!!c.queue?.length&&<div>
+              <h3>逐笔核对本机待同步记录</h3>
+              {c.queue.map(operation=><fieldset key={operation.id}>
+                <legend>{new Date(operation.at).toLocaleString('zh-CN')}</legend>
+                {operation.changes.map(change=><p key={change.key}>
+                  {change.before?describe(change.before,hidden):'无记录'} → {describe(change.after,hidden)}
+                </p>)}
+                <label><input type="checkbox" checked={reviewedConflicts[c.id]?.includes(operation.id)??false}
+                  onChange={event=>{
+                    const checked=event.target.checked
+                    setReviewedConflicts(current=>{
+                      const reviewed=current[c.id]??[]
+                      return {...current,[c.id]:checked?[...reviewed,operation.id]:reviewed.filter(id=>id!==operation.id)}
+                    })
+                  }}/> 已核对这笔记录</label>
+              </fieldset>)}
+            </div>}
+            {(['local','remote'] as const).map(side=><Button key={side} variant="outline" disabled={syncing||c.queue?.some(op=>!reviewedConflicts[c.id]?.includes(op.id))} onClick={()=>resolve(c.id,side)}>
+              采用{side==='local'?'本机':'另一设备'}{c.members?'整笔结果':'记录'}
+            </Button>)}
           </div>)}
         </section>
         <Transfer {...props}/>

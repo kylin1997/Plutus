@@ -31,6 +31,8 @@ pub struct Deposit {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Account {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loan: Option<crate::loan::Profile>,
     pub id: String,
     pub revision: i64,
     pub category: String,
@@ -75,7 +77,7 @@ pub(crate) struct Settlement {
 #[serde(untagged, deny_unknown_fields)]
 pub(crate) enum Change {
     Account {
-        account: Account,
+        account: Box<Account>,
         reason: String,
         checked: bool,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -162,6 +164,9 @@ impl Expense {
 
 impl Account {
     pub(crate) fn validate(&self) -> Result<()> {
+        if let Some(profile) = &self.loan {
+            profile.validate(self)?;
+        }
         ensure!(
             valid_id(&self.id)
                 && valid_name(&self.name)
@@ -231,7 +236,7 @@ impl Account {
         Ok(())
     }
 
-    fn demand(&self) -> i64 {
+    pub(crate) fn demand(&self) -> i64 {
         self.balance - self.deposits.iter().map(|d| d.principal).sum::<i64>()
     }
 }

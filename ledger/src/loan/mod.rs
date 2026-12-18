@@ -1,6 +1,9 @@
 //! Monthly loan projections. Monetary values use integer CNY cents.
 //! No projection changes the verified balance or writes to storage.
 
+mod profile;
+pub(crate) use profile::{load, projections, store, validate_batch, SCHEMA};
+pub use profile::{monthly, replacements, LoanEvent, Monthly, Profile};
 mod schedule;
 mod simulate;
 
@@ -8,27 +11,27 @@ use chrono::NaiveDate;
 pub use schedule::schedule;
 pub use simulate::simulate;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Method {
     Annuity,
     EqualPrincipal,
     InterestOnly,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Strategy {
     Reduce,
     Shorten,
     Settle,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct RateChange {
     pub effective: NaiveDate,
     pub annual_rate_ppm: u32,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Loan {
     pub principal: i64,
     pub periods: u32,
@@ -43,7 +46,7 @@ pub struct Loan {
     pub changes: Vec<RateChange>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Installment {
     pub number: u32,
     pub due: NaiveDate,
@@ -55,13 +58,13 @@ pub struct Installment {
     pub closing: i64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Schedule {
     pub rows: Vec<Installment>,
     pub total_interest: i64,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Scenario {
     /// Zero means before the next installment.
     pub after_period: u32,
@@ -70,7 +73,7 @@ pub struct Scenario {
     pub strategy: Strategy,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct Simulation {
     /// Both schedules start at the selected prepayment point.
     pub baseline: Schedule,

@@ -12,3 +12,9 @@ description: 在调整 Plutus Rust 贷款、调息、缩期或舍入逻辑时验
 3. 执行 `cargo fmt --manifest-path ledger/Cargo.toml --check` 和 `cargo clippy --locked --manifest-path ledger/Cargo.toml --all-targets --features cloudkit`。与基线比较。最后按 [plutus-verify](../plutus-verify/SKILL.md) 做项目回归。
 
 验收记录区分纯计算、应用、CLI 和设备。测试未覆盖的层级不得标为已通过。
+
+## 应用、账本和同步验证
+
+- 运行 `cargo test --locked --manifest-path ledger/Cargo.toml --features cloudkit`。检查 loan_store、cli 和 sync 测试。使用临时库验证贷款与银行卡同时成功或同时回滚、手工替换生效月、纠正、结清、备份恢复与冲突后重试。
+- 运行 `bash skills/plutus-verify/verify.sh`，如需指定浏览器则设置 CHROMIUM_PATH。设置 PLUTUS_LOAN_IMAGES 到临时目录可保存六张贷款流程截图。浏览器测试调用本机 Rust 测试桥。核对试算前后快照、四笔独立贷款、CLI 缩期、存单不变、银行卡补核对、关联月供、调息及纠正误结清。
+- 执行 `cargo clippy --locked --manifest-path ledger/Cargo.toml --all-targets --features cloudkit -- -D warnings`。签名设备另按 L07、L08 做网络中断、共享还款卡、重启和版本隔离验证。参见[应用验证](../../docs/Plutus-贷款应用验证.md)。

@@ -45,6 +45,9 @@ fn export_snapshot(db: &Connection, format: &str) -> Result<Vec<u8>> {
     let mut ledger = read::snapshot(db)?;
     if let Some(data) = ledger.as_object_mut() {
         data.remove("deleted_expenses");
+        data.remove("schedules");
+        data.remove("loan_months");
+        data.remove("loan_replacements");
     }
     let conflicts: i64 = db.query_row(
         "SELECT count(*) FROM sync_conflict WHERE state='open'",
@@ -57,7 +60,7 @@ fn export_snapshot(db: &Connection, format: &str) -> Result<Vec<u8>> {
         |r| r.get(0),
     )?;
     Ok(serde_json::to_vec_pretty(&json!({
-        "version":1,"unit":"CNY_minor","projection":"working","exported_at":Utc::now().to_rfc3339(),
+        "version":if ledger["accounts"].as_array().unwrap().iter().any(|a|!a["loan"].is_null()){2}else{1},"unit":"CNY_minor","projection":"working","exported_at":Utc::now().to_rfc3339(),
         "conflict_count":conflicts,"pending_count":ledger["pending"],"last_successful_sync_at":synced,
         "ledger":ledger
     }))?)

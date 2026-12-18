@@ -1,0 +1,362 @@
+<!doctype html><html lang="zh-CN"><meta charset=utf-8><title>Plutus · 贷款管理</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Noto Sans CJK SC",sans-serif;color:#262832;font-variant-numeric:tabular-nums;min-width:1050px}aside{position:fixed;inset:0 auto 0 0;width:209px;padding:21px 16px;background:#f5f5f9;border-right:1px solid #e4e5ec;color:#667082}aside b{display:block;font:bold 36px Georgia;color:#252331;margin:30px 12px 26px}aside label{display:block;font-size:12px;color:#878a98;margin:24px 14px 7px}main{margin-left:209px;padding:26px 36px 32px}button,input,select{font:inherit;color:inherit;border:1px solid #dfe2eb;border-radius:9px;background:white;padding:9px 15px;cursor:pointer}button, .row,.spread{display:flex;align-items:center;gap:10px}button{justify-content:center;white-space:nowrap}button:hover{background:#f0f4fa}svg{vertical-align:middle;flex-shrink:0}aside button{background:none;border:none;width:100%;justify-content:start;gap:14px;margin-bottom:4px;padding:12px 14px;font-size:15px}aside .sel{background:#e8e4f3;color:#5d4b88;font-weight:600}.spread{justify-content:space-between}.blue{background:#1078bf;color:white;border-color:transparent}.blue:hover{background:#126dab}.link{padding:4px 0;border:none;color:#246699;background:none}small,.muted,header{font-size:13px;color:#727b8b}header{height:29px}h1{font-size:29px;margin:0;letter-spacing:-.7px}h2{font-size:17px;margin:0}h3{margin:0;font-size:15px}.title{margin:20px 0}section,.hero{border:1px solid #e1e4eb;border-radius:15px;padding:21px 23px;margin-top:17px}.hero{background:#f5f3fb;border-color:#e6e1f1;display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:22px 0;color:#64587e}.hero>div{padding:0 24px}.hero>div+div{border-left:1px solid #dfdbe9}.num{font:600 29px/1.45 Arial;color:#262832;margin:4px 0;letter-spacing:-.6px}.hero>div:first-child .num{font-size:36px;margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.pill{font-size:12px;background:#eaf4f2;color:#357466;padding:4px 9px;border-radius:7px}.warn{background:#fff2dd;color:#9c5e16}.chip{background:#e9f2f6;color:#36768a;border-radius:11px;padding:10px}.line{height:9px;border-radius:9px;background:#bba7d8;overflow:hidden;margin:17px 0 10px}.line i{display:block;height:100%;background:#438596}hr{border:0;border-top:1px solid #e7e8ee;margin:18px 0}table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:13px 10px;border-bottom:1px solid #edeef3}th{color:#778191;font-weight:400;font-size:13px;background:#f8f9fb}td:first-child,th:first-child{text-align:left}tr:last-child td{border:none}.note{background:#eef7f5;color:#2e655d;padding:16px 19px;border-radius:12px;margin-top:18px}.tabs{display:flex;gap:3px;padding:4px;background:#f1f2f6;border-radius:10px}.tabs button{border:none;padding:6px 14px;background:none;color:#697484}.tabs .on{background:white;box-shadow:0 1px 4px #0002;color:#242838}.overlay{position:fixed;inset:0;background:#24243b42;display:grid;place-items:center;overflow:auto;padding:18px}.modal{background:white;border-radius:20px;padding:26px 30px;width:534px;box-shadow:0 16px 80px #18182c33}.modal h2{font-size:23px}.modal label{display:block;margin:15px 0 0;color:#596375}input,select{width:100%;margin-top:6px;padding:11px;color:#202536}input:focus{outline:2px solid #87b5df}.modal .grid{gap:14px}.modal .spread{margin-top:14px}.modal>.spread:first-child{margin-top:0}.modal .blue{min-width:118px}.modal input[type=checkbox]{width:18px;height:18px;accent-color:#137abc;vertical-align:middle;margin:0 9px 0 0}.green{color:#23796d}.tip{background:#f5f3fb;padding:17px;border-radius:12px;margin-top:19px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.chart{height:135px;display:flex;align-items:end;gap:12px;border-bottom:1px solid #ddd;background:repeating-linear-gradient(0deg,#edeff4 0 1px,transparent 1px 33px);margin:17px 0 8px}.bar{flex:1;border-radius:4px 4px 0 0;background:#438596}.chart+div{color:#788294;font-size:12px;display:flex}.chart+div span{flex:1;text-align:center}.row{flex-wrap:wrap}.red{color:#ae472d}button:disabled{opacity:.5;cursor:default}
+body{min-width:900px}aside{width:188px}main{margin-left:188px;padding:20px 31px}.title{margin:13px 0 16px}h1{font-size:27px}section{padding:16px 19px;margin-top:14px}.hero{padding:17px 0;margin-top:12px}.overview{grid-template-columns:1.12fr 1.27fr 1fr .85fr}.overview>div{padding:0 19px}.overview .num{font-size:26px}.overview>div:first-child .num{font-size:32px}.overview small{font-size:12px}.list{padding:0;overflow:hidden}.list .tools{padding:13px 18px}.tools select,header select{width:auto;margin:0;padding:6px 10px;font-size:13px}.list td,.list th{padding:9px 11px}.list td:first-child,.list th:first-child{padding-left:18px}.list td:last-child{padding-right:15px}.list tr[tabindex],.compare tbody tr{cursor:pointer}.list tr[tabindex]:hover,.compare tbody tr:hover{background:#f6f9fe}th button,.dots{font:inherit;color:inherit;background:none;padding:0;border:0;margin-left:auto}.dots{font-weight:bold;padding:5px;color:#646f86}.list .chip{padding:8px;display:grid;place-items:center}.list small{font-size:12px}.list .pill{border:none;padding:5px 10px;margin-left:auto}.lower{grid-template-columns:1.7fr 1fr;gap:14px}.lower section{min-width:0}.lower .chart{height:99px;margin:18px 0 5px}.lower .bar{background:#6b94a1}.lower .bar:first-child{background:#366d80}.lower .chart+div span{text-align:center}.lower .spread{margin:7px 0}.lower .line{display:flex;height:12px}.lower .line i{border-right:2px solid white}.drawer{height:100vh;overflow:auto;position:absolute;right:0;top:0;background:white;padding:25px;width:415px;box-shadow:-5px 0 35px #18273a1a}.drawer .spread{margin:16px 0}.drawer .row button{flex:1}.drawer .blue{width:100%}.menu{position:fixed;width:178px;background:white;border:1px solid #dddfe8;box-shadow:0 6px 25px #1c263925;padding:5px;border-radius:12px}.menu button{border:0;width:100%;justify-content:start}.compare td{padding:11px 8px}.compare tr.picked{background:#f0f6ff}.compare input{width:16px;height:16px;margin:0 10px 0 0;vertical-align:middle;accent-color:#137abc}.compare .note{margin:10px 0}.note .spread{margin:7px 0}.red{color:#ab472d}.modal{padding:21px 26px}.modal .spread{margin-top:10px}.modal label{margin-top:11px}.modal hr{margin:13px 0}.modal input,.modal select{padding:9px}.modal .note{margin-top:14px}.modal .line{margin:12px 0}.notice{color:#995516}.switcher{max-width:320px}.list td{white-space:nowrap}.list td:first-child{white-space:normal;overflow-wrap:anywhere;max-width:240px}.drawer h1{overflow-wrap:anywhere}
+@media(max-width:1150px){aside{width:155px;padding:15px 9px}main{margin-left:155px;padding:16px}.overview>div{padding:0 10px}.overview .num,.overview>div:first-child .num{font-size:22px}.list td,.list th,td,th{padding:9px 5px;font-size:12px}.list .chip{display:none}.lower{grid-template-columns:1.4fr 1fr}.lower .chart{gap:5px}.list{overflow:auto}.overview small{font-size:11px}.compare td{padding:10px 4px}.lower section{padding:12px}.tools{flex-wrap:wrap}}
+.list th:first-child button{margin-left:0}.compare tr.picked td{background:#edf5ff}.compare tr.picked td:first-child{box-shadow:inset 3px 0 #167abe}.chart .bar{display:flex;flex-direction:column-reverse;overflow:hidden}.chart .bar i+i{border-bottom:1px solid white}#side{overflow:auto;padding:15px 12px;scrollbar-width:thin}
+#side b{margin:14px 10px 11px;font-size:31px}
+.lights{display:flex;gap:8px;margin-left:7px}.lights i{background:#f08075;border-radius:50%;width:11px;height:11px}.lights i+i{background:#ebbe66}.lights i:last-child{background:#6fc295}
+#side button{font-size:14px;gap:9px;padding:6px 10px;margin:0;height:31px}
+#side button:disabled{opacity:1;color:#8991a2;cursor:default;background:none}
+#side svg{width:16px;height:16px}
+#side summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:6px 10px;color:#535b71;font-weight:600;font-size:13px;cursor:pointer}
+#side summary::-webkit-details-marker{display:none}
+#side summary:after{content:'';height:6px;width:6px;border:solid #848ca0;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+#side details[open] summary:after{transform:rotate(45deg)}
+#side details{margin-top:4px}
+#side hr{margin:10px 8px}
+@media(max-height:860px){#side button{height:27px;font-size:13px}#side details{margin-top:2px}#side summary{padding-block:4px}#side b{margin-block:9px}#side hr{margin-block:6px}}
+@media(max-width:1150px){#side{padding-inline:7px}#side button{padding-inline:7px;gap:6px;font-size:13px}}
+ .overview{grid-template-columns:1.06fr 1.24fr 1fr 1fr}
+.years,.ticks{display:flex;gap:clamp(2px,.38vw,7px)}
+.years{height:108px;margin:14px 0 5px;background:repeating-linear-gradient(to top,#e9edf1 0 1px,transparent 1px 27px)}
+.yearbar{min-width:0;flex:1;padding:0;gap:0;flex-direction:column-reverse;justify-content:flex-start;border:0;border-radius:0;background:none}
+.yearbar i{width:100%;max-width:48px}
+.yearbar i:last-child{border-radius:3px 3px 0 0}
+.yearbar:is(:hover,:focus){background:#edf2f7;outline:1px solid #ccdae7}
+.ticks span{flex:1;min-width:0;text-align:center;font-size:11px;color:#697687}
+#yearAmount{color:#336d7b}
+@media(max-width:1150px){.overview{grid-template-columns:1fr 1.35fr 1fr 1fr}.overview .num,.overview>div:first-child .num{font-size:20px}}
+.drawer.loan-add{width:480px;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.loan-add header,.loan-add footer{padding:18px 25px}
+.loan-add header{height:auto;color:inherit;border-bottom:1px solid #eceef3}
+.loan-add header .spread,.loan-add #preview .spread{margin:0}
+.loan-add .fields{padding:0 25px 24px;overflow:auto;flex:1}
+.loan-add .fields p{margin:20px 0 6px}
+.loan-add .grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px}
+.loan-add footer{border-top:1px solid #eceef3;display:flex;justify-content:flex-end;gap:12px}
+.loan-add footer .blue{width:auto}
+#result .spread{margin:8px 0}
+#result h2{font-size:21px}
+#reminder{font-size:13px;line-height:1.6}
+.loan-add input:read-only:not([type=checkbox]){background:#f4f6fa}
+.repay.drawer{width:490px}
+.repay .fields{padding-bottom:14px}
+.repay .identity{background:#f5f4fa;border-radius:12px;padding:12px 16px;margin:14px 0}
+.repay .spread{margin:5px 0}
+.repay h3,.space{margin:18px 0 0}
+.repay .grid{margin:0}.repay .grid.split{grid-template-columns:1.25fr 1fr 1fr}
+.repay label{margin-top:10px}
+.repay input,.repay select{padding:9px;margin-top:5px}
+.repay .note{padding:10px 15px}
+#hint,#previewPay.notice,.event div+div{margin-top:9px;font-size:13px;line-height:1.6}
+#hint,.event div+div{color:#606d7e}
+.event{border-top:1px solid #eee;padding:10px 0;margin-top:12px}
+#calc section>.row{flex-wrap:wrap}
+.amount{display:flex;align-items:center;border:1px solid #dddfe9;border-radius:9px;overflow:hidden}
+.amount.chosen{background:#edf6ff;border-color:#8fbde3;color:#16699d}
+.amount button{border:none;background:none;padding:8px 9px}
+.amount button:hover{background:#dfeaf6}
+@media(max-height:800px){.repay header,.repay footer{padding:10px 22px}.repay .identity{margin:8px 0;padding:8px 14px}.repay h3{margin:10px 0 0}}
+</style>
+<aside id="side"></aside><main id="app"></main><div id="popup"></div>
+<script>
+const icons={"House":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-house\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"></path><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"></path></svg>","Wallet":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-wallet\" aria-hidden=\"true\"><path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"></path><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"></path></svg>","ChartNoAxesCombined":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chart-no-axes-combined\" aria-hidden=\"true\"><path d=\"M12 16v5\"></path><path d=\"M16 14v7\"></path><path d=\"M20 10v11\"></path><path d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"></path><path d=\"M4 18v3\"></path><path d=\"M8 14v7\"></path></svg>","Landmark":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-landmark\" aria-hidden=\"true\"><path d=\"M10 18v-7\"></path><path d=\"M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z\"></path><path d=\"M14 18v-7\"></path><path d=\"M18 18v-7\"></path><path d=\"M3 22h18\"></path><path d=\"M6 18v-7\"></path></svg>","CalendarDays":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-days\" aria-hidden=\"true\"><path d=\"M8 2v4\"></path><path d=\"M16 2v4\"></path><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M3 10h18\"></path><path d=\"M8 14h.01\"></path><path d=\"M12 14h.01\"></path><path d=\"M16 14h.01\"></path><path d=\"M8 18h.01\"></path><path d=\"M12 18h.01\"></path><path d=\"M16 18h.01\"></path></svg>","History":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-history\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"></path><path d=\"M3 3v5h5\"></path><path d=\"M12 7v5l4 2\"></path></svg>","Settings2":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-settings2 lucide-settings-2\" aria-hidden=\"true\"><path d=\"M14 17H5\"></path><path d=\"M19 7h-9\"></path><circle cx=\"17\" cy=\"17\" r=\"3\"></circle><circle cx=\"7\" cy=\"7\" r=\"3\"></circle></svg>","Database":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-database\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"></ellipse><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"></path><path d=\"M3 12A9 3 0 0 0 21 12\"></path></svg>","ChevronLeft":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-left\" aria-hidden=\"true\"><path d=\"m15 18-6-6 6-6\"></path></svg>","Plus":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-plus\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg>","Car":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-car\" aria-hidden=\"true\"><path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\"></path><circle cx=\"7\" cy=\"17\" r=\"2\"></circle><path d=\"M9 17h6\"></path><circle cx=\"17\" cy=\"17\" r=\"2\"></circle></svg>","Percent":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-percent\" aria-hidden=\"true\"><line x1=\"19\" x2=\"5\" y1=\"5\" y2=\"19\"></line><circle cx=\"6.5\" cy=\"6.5\" r=\"2.5\"></circle><circle cx=\"17.5\" cy=\"17.5\" r=\"2.5\"></circle></svg>","Calculator":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calculator\" aria-hidden=\"true\"><rect width=\"16\" height=\"20\" x=\"4\" y=\"2\" rx=\"2\"></rect><line x1=\"8\" x2=\"16\" y1=\"6\" y2=\"6\"></line><line x1=\"16\" x2=\"16\" y1=\"14\" y2=\"18\"></line><path d=\"M16 10h.01\"></path><path d=\"M12 10h.01\"></path><path d=\"M8 10h.01\"></path><path d=\"M12 14h.01\"></path><path d=\"M8 14h.01\"></path><path d=\"M12 18h.01\"></path><path d=\"M8 18h.01\"></path></svg>","Check":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-check\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"></path></svg>","X":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-x\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path></svg>"}
+const money=x=>x.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2}), round=x=>Math.round(x*100)/100
+const btn=(t,f,c='',i='')=>'<button type="button" class="'+c+'" onclick="'+f+'">'+(icons[i]||'')+t+'</button>'
+const types=['等额本息','等额本金','先息后本']
+let loans=[{name:'自住房贷款',bank:'招商银行',p:680000,r:3.1,n:240,date:'2027-01-15',type:0,link:true},{name:'汽车贷款',bank:'建设银行',p:72000,r:3.6,n:24,date:'2027-01-22',type:1,link:true}],idx=0,view=0,offset=0,short=false,amounts=[50000,100000,150000,200000],fee=0,when=0
+function move(date,n){let d=new Date(date+'T12:00Z'),day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n+1);d.setUTCDate(0);d.setUTCDate(Math.min(day,d.getUTCDate()));return d.toISOString().slice(0,10)}
+function dueDate(l,k){
+ if(!k)return l.date
+ const first=move(l.date.slice(0,8)+'01',k)
+ const day=Math.min(l.day||+l.date.slice(-2),new Date(Date.parse(move(first,1))-86400000).getUTCDate())
+ return first.slice(0,8)+String(day).padStart(2,'0')
+}
+function plan(l,pre=0,keep=false){
+ let p=round(l.p-pre),r=l.r/1200,n=l.n,b=keep?l.p:p,a=round(r?b*r/(1-(1+r)**-n):b/n),rows=[],interest=0
+ if(l.fixed&&(!pre||keep))a=l.fixed
+ let adjusted=false
+ for(let k=0;k<n&&p>0;k++){
+ if(!adjusted&&l.change&&l.change.date<=dueDate(l,k)){adjusted=true;r=l.change.r/1200;a=round(r?p*r/(1-(1+r)**-(n-k)):p/(n-k))}
+ let i=round(p*r),q=k===n-1?p:Math.min(p,l.type===2?0:l.type===1?(l.fixed&&(!pre||keep)?l.fixed:round(b/n)):round(a-i))
+ p=round(p-q);interest+=i;rows.push({r:r*1200,i,q,p,a:round(i+q),date:dueDate(l,k)})}
+ return {rows,interest:round(interest),first:rows[0]||{a:0},end:rows.at(-1)?.date||'当日结清'}
+}
+const hero=(...a)=>'<div class="hero">'+a.map(([t,v,d])=>'<div>'+t+'<div class="num">'+v+'</div><small>'+d+'</small></div>').join('')+'</div>'
+const table=(head,rows)=>'<table><thead><tr>'+head.split(' ').map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+const row=(a,b)=>'<div class="spread">'+a+b+'</div>',metric=(t,v)=>'<div><small>'+t+'</small><h2>'+v+'</h2></div>'
+const dot=(t,c='#438596')=>'<span><i class="dot" style="background:'+c+'"></i>'+t+'</span>'
+function breakdown(x){return '<div class="line"><i style="width:'+100*x.q/x.a+'%"></i></div>'+row(dot('本金　'+money(x.q)),dot('利息　'+money(x.i),'#bba7d8'))}
+const today='2027-01-15',kinds=['房贷','车贷','消费贷','其他贷款'],colors=['#477f91','#8870b0','#c88b50','#738b77']
+loans[0].kind=0;loans[1].kind=1
+loans.push({name:'滨江公寓房贷',bank:'招商银行',kind:0,p:300000,r:2.6,n:180,date:'2027-01-18',type:0,link:true},{name:'装修消费贷',bank:'工商银行',kind:2,p:50000,r:2.6,n:12,date:'2027-01-27',type:0,link:true})
+let by='date',direction=1,filter=-1,editing=-1,closed=[],picked=[]
+const due=l=>l.date<=today
+function order(key){direction=by===key?-direction:1;by=key;go()}
+function dashboard(head,title){
+ const all=loans.map((l,id)=>{const s=plan(l);return {...l,id,s,end:s.end,a:s.first.a}})
+ const sum=f=>all.reduce((n,l)=>n+f(l),0),principal=sum(l=>l.p)
+ const month=today.slice(0,7)
+ const payments=all.flatMap(l=>l.s.rows)
+ const monthRows=payments.filter(t=>t.date.startsWith(month))
+ const thisMonth=monthRows.reduce((a,t)=>a+t.a,0)
+ const pending=monthRows.reduce((a,t)=>a+(t.date<=today?t.a:0),0)
+ const past=payments.filter(t=>t.date.slice(0,7)<month).length
+ const alerts=(past?'<div class="note">往期还有 '+past+' 期未核对，未计入本月金额。</div>':'')+all.filter(l=>l.pending).map(l=>'<div class="note">'+row(safe(l.name)+' · 银行卡余额待核对',btn('去核对','checkCard('+l.id+')','link'))+'</div>').join('')
+ const visible=all.filter(l=>filter<0||l.kind===filter).sort((a,b)=>direction*(typeof a[by]==='number'?a[by]-b[by]:a[by].localeCompare(b[by])))
+ const headings=['贷款 / 机构','剩余本金','年利率','本期应还','剩余期数','预计结清','还款日'].map((t,i)=>{let key=['name','p','r','a','n','end','date'][i];return '<th>'+btn(t+(key===by?(direction===1?' ↑':' ↓'):''),"order('"+key+"')")+'</th>'}).join('')
+ const body=visible.map(l=>{
+ const action='idx='+l.id+';confirmPay()'
+ return '<tr tabindex="0" onclick="openRow('+l.id+')" ondblclick="clearTimeout(timer);go(1,'+l.id+')" onkeydown="if(event.target===this&&event.key===\'Enter\')go(1,'+l.id+')" oncontextmenu="menu(event,'+l.id+')"><td><div class="row"><span class="chip" style="color:'+colors[l.kind]+';background:'+colors[l.kind]+'18">'+icons[['House','Car','Wallet','Landmark'][l.kind]]+'</span><div><b>'+safe(l.name)+'</b><br><small>'+safe(l.bank)+' · '+types[l.type]+'</small></div></div></td><td><b>'+money(l.p)+'</b></td><td>'+l.r.toFixed(2)+'%</td><td>'+money(l.a)+'</td><td>'+l.n+' 期</td><td>'+l.end+'</td><td>'+l.date.slice(5).replace('-',' / ')+'</td><td onclick="event.stopPropagation()">'+(due(l)?btn('待核对',action,'pill warn'):'<span class="pill">还款中</span>')+'</td><td onclick="event.stopPropagation()">'+btn('•••','menu(event,'+l.id+')','dots')+'</td></tr>'}).join('')
+ const list='<section class="list"><div class="spread tools"><h2>我的贷款　<small>'+visible.length+' 笔 · 金额单位 元</small></h2><select aria-label="筛选贷款类型" onchange="filter=+this.value;go()">'+['全部类型',...kinds].map((t,i)=>'<option value="'+(i-1)+'" '+(filter===i-1?'selected':'')+'>'+t+'</option>').join('')+'</select></div><table><thead><tr>'+headings+'<th>状态</th><th></th></tr></thead><tbody>'+body+'</tbody></table>'+(!body?'<p style="padding-left:20px">该类型暂无贷款</p>':'')+'</section>'
+ const groups=kinds.map((t,i)=>({t,c:colors[i],p:sum(l=>l.kind===i?l.p:0)})).filter(g=>g.p)
+ const firstYear=+today.slice(0,4),last=all.map(l=>l.end).sort().at(-1)
+ const years=Array.from({length:Math.max(1,+last.slice(0,4)-firstYear+1)},(_,i)=>({year:firstYear+i,total:0,parts:kinds.map(()=>0)}))
+ for(const l of all)for(const x of l.s.rows){
+   const y=years[+x.date.slice(0,4)-firstYear]
+   if(!y)continue
+   y.total+=x.a
+   y.parts[l.kind]+=x.a
+ }
+ const peak=Math.max(...years.map(y=>y.total),1)
+ const bars=years.map(y=>{
+   const label=y.year+' 年待还　'+money(y.total)+' 元'
+   const info=y.parts.map((a,k)=>a?kinds[k]+' '+money(a)+' 元':'').filter(Boolean)
+   return '<button class="yearbar" aria-label="'+label+'" title="'+[label,...info].join('&#10;')+'">'+y.parts.map((a,k)=>a?'<i style="height:'+100*a/peak+'%;background:'+colors[k]+'"></i>':'').join('')+'</button>'
+ }).join('')
+ const axis=years.map((y,i)=>'<span>'+((i===years.length-1||i%Math.ceil(years.length/6)===0&&years.length-1-i>=Math.ceil(years.length/12))?y.year:'')+'</span>').join('')
+ const trend='<section class="trend">'+row('<h2>年度还款计划</h2>','<small id="yearAmount">'+years[0].year+' 年待还　'+money(years[0].total)+' 元</small>')+'<div class="years">'+bars+'</div><div class="ticks">'+axis+'</div></section>'
+ app.innerHTML=head+title('贷款管理',btn('添加贷款','edit()','blue','Plus'))+hero(['剩余本金（元）',money(principal),all.length+' 笔贷款'],['本月待还（元）',money(thisMonth),'<span class="notice">待核对 '+money(pending)+'</span> · 后续 '+money(thisMonth-pending)],['预计剩余利息（元）',money(sum(l=>l.s.interest)),'加权年利率 '+(sum(l=>l.r*l.p)/principal).toFixed(2)+'%'],['预计全部还清',last,'按现有还款计划']).replace('class="hero"','class="hero overview"')+alerts+list+'<div class="grid lower">'+trend+'<section>'+row('<h2>贷款构成</h2>','<small>按剩余本金</small>')+'<div class="line">'+groups.map(g=>'<i style="background:'+g.c+';width:'+100*g.p/principal+'%"></i>').join('')+'</div>'+groups.map(g=>row(dot(g.t,g.c),'<span>'+money(g.p)+'　<b>'+(g.p/principal*100).toFixed(1)+'%</b></span>')).join('')+'</section></div>'+archive()
+ const label=document.getElementById('yearAmount')
+ const initial=label.textContent
+ for(const bar of app.querySelectorAll('.yearbar')){
+   bar.onmouseenter=bar.onfocus=()=>label.textContent=bar.getAttribute('aria-label')
+   bar.onmouseleave=bar.onblur=()=>label.textContent=initial
+ }
+}
+function peek(i){
+ idx=i;let l=loans[i],s=plan(l),x=s.first
+ popup.innerHTML='<div class="overlay" onclick="if(event.target===this)closeBox()"><div class="drawer">'+row('<small>贷款详情</small>',btn('','closeBox()','link','X'))+'<h1>'+safe(l.name)+'</h1><small>'+safe(l.bank)+' · '+types[l.type]+'</small><div class="tip"><small>剩余本金（元）</small><div class="num">'+money(l.p)+'</div>'+row('年利率 '+l.r.toFixed(2)+'%','<b>剩余 '+l.n+' 期</b>')+'</div>'+row('<h2>'+x.date+' 应还</h2>','<h2>'+money(x.a)+'</h2>')+breakdown(x)+'<hr>'+row('预计剩余利息','<b>'+money(s.interest)+' 元</b>')+row('预计结清','<b>'+s.end+'</b>')+row('计入固定开支','<b>'+(l.link?'已开启':'已关闭')+'</b>')+'<hr>'+ (due(l)?btn('核对还款','confirmPay()','blue'):'')+'<br><div class="row">'+btn('还款计划','go(2)')+btn('提前还款','prepay()')+'</div>'+row(btn('编辑贷款','edit(idx)','link'),btn('调整利率','rate()','link'))+row(btn('提前还款试算','go(3)','link'),btn('完整详情 →','go(1)','link'))+'</div></div>'
+}
+function menu(e,i){
+ e.preventDefault();idx=i
+ popup.innerHTML='<div class="overlay" style="background:none" onclick="if(event.target===this)closeBox()"><div class="menu" style="top:'+Math.min(e.clientY,innerHeight-330)+'px;left:'+Math.min(e.clientX,innerWidth-190)+'px">'+btn('查看详情','go(1)')+(due(loans[i])?btn('核对还款','confirmPay()'):'')+btn('还款计划','go(2)')+btn('调整利率','rate()')+btn('提前还款','prepay()')+btn('提前还款试算','go(3)')+btn('编辑贷款','edit(idx)')+'</div></div>'
+}
+
+let timer
+function openRow(i){clearTimeout(timer);timer=setTimeout(()=>peek(i),280)}
+Object.assign(icons,{"Target":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-target\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><circle cx=\"12\" cy=\"12\" r=\"6\"></circle><circle cx=\"12\" cy=\"12\" r=\"2\"></circle></svg>","ArrowLeftRight":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-left-right\" aria-hidden=\"true\"><path d=\"M8 3 4 7l4 4\"></path><path d=\"M4 7h16\"></path><path d=\"m16 21 4-4-4-4\"></path><path d=\"M20 17H4\"></path></svg>","PieChart":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chart-pie\" aria-hidden=\"true\"><path d=\"M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z\"></path><path d=\"M21.21 15.89A10 10 0 1 1 8 2.83\"></path></svg>","ChartLine":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chart-line\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"></path><path d=\"m19 9-5 5-4-4-3 3\"></path></svg>","Goal":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-goal\" aria-hidden=\"true\"><path d=\"M12 13V2l8 4-8 4\"></path><path d=\"M20.561 10.222a9 9 0 1 1-12.55-5.29\"></path><path d=\"M8.002 9.997a5 5 0 1 0 8.9 2.02\"></path></svg>","CalendarRange":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-calendar-range\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"></rect><path d=\"M16 2v4\"></path><path d=\"M3 10h18\"></path><path d=\"M8 2v4\"></path><path d=\"M17 14h-6\"></path><path d=\"M13 18H7\"></path><path d=\"M7 14h.01\"></path><path d=\"M17 18h.01\"></path></svg>","Clock":"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-clock\" aria-hidden=\"true\"><path d=\"M12 6v6l4 2\"></path><circle cx=\"12\" cy=\"12\" r=\"10\"></circle></svg>"})
+const navGroups=[
+ ['资产管理',['全部资产',4,'Wallet'],['投资管理',null,'ChartNoAxesCombined'],['贷款管理',0,'Landmark']],
+ ['收支管理',['固定开支',5,'CalendarDays']],
+ ['财务工具',['提前还款计算器',3,'Calculator']]
+]
+function navigation(v){
+ const active=v===1||v===2?0:v
+ const opened=new Set([...side.querySelectorAll('details[open]')].map(d=>d.dataset.name))
+ const scroll=side.scrollTop
+ if(!side.children.length)navGroups.forEach(([name])=>opened.add(name))
+ const groups=navGroups.map(([name,...items])=>{
+  const expanded=opened.has(name)||items.some(([,id])=>id===active)
+  return '<details data-name="'+name+'" '+(expanded?'open':'')+'><summary>'+name+'</summary>'+items.map(([text,id,icon])=>btn(text,id===null?'other()':'go('+id+')',active===id?'sel':'',icon)).join('')+'</details>'
+ }).join('')
+ side.innerHTML='<div class="lights"><i></i><i></i><i></i></div><b>Plutus</b>'+btn('总览','other()','','House')+groups+'<hr>'+btn('变动历史','other()','','History')+btn('设置','other()','','Settings2')
+ side.scrollTop=scroll
+}
+
+function go(v=0,j=idx){clearTimeout(timer);popup.innerHTML='';window.scrollTo(0,0);idx=j;view=v;offset=0;when=0;short=false;if(!loans.length){app.innerHTML='<h1>贷款已结清</h1>'+btn('添加贷款','edit()')+archive();return}let l=loans[j],s=plan(l),x=s.first
+navigation(v)
+if(v===3){
+ fee=0;let step=l.p>200000?50000:l.p>40000?10000:Math.max(1,Math.floor(l.p/5))
+ amounts=[1,2,3,4].map(n=>n*step);picked=amounts.slice(0,2).filter(v=>v<=l.p)
+}
+const switcher='<select class="switcher" aria-label="切换贷款" onchange="go(view,+this.value)">'+loans.map((b,i)=>'<option value="'+i+'" '+(j===i?'selected':'')+'>'+safe(b.name)+' · '+safe(b.bank)+'</option>').join('')+'</select>'
+let head='<header class="spread">'+(v>0&&v<4?btn(v===1?'贷款管理':'返回详情',v===1?'go()':'go(1)','link','ChevronLeft'):'我的家庭账本　/　CNY')+(v>0&&v<4?switcher:'')+'<span>2027 年 1 月 15 日</span></header>'
+const title=(t,b)=>'<div class="title">'+row('<h1>'+t+'</h1>','<div class="row">'+b+'</div>')+'</div>'
+if(v===0)return dashboard(head,title)
+if(v>=4){app.innerHTML=head+title(v===4?'全部资产 · 贷款与银行卡':'固定开支 · 贷款月供','')+(v===4?cards.map(c=>'<section>'+row(c.name,'<h2>'+money(c.balance)+' 元</h2>')+'</section>').join(''):'')+loans.map((b,k)=>v===5&&!b.link?'':'<section>'+row(btn(safe(b.name),'go(1,'+k+')','link','Landmark'),'<h2>'+money(v===4?b.p:plan(b).first.a)+' 元</h2>')+'</section>').join('');return}
+if(v===3){app.innerHTML=head+title('提前还款试算','<small>仅供试算 · 不修改账本</small>')+'<div id="calc"></div>';calculate();return}
+if(v===2){app.innerHTML=head+title('还款计划',btn('提前还款试算','go(3)','blue','Calculator'))+'<div id="schedule"></div>';schedule();return}
+let points=s.rows.filter((_,i)=>i%Math.ceil(l.n/24)===0)
+app.innerHTML=head+title(safe(l.name),btn('调整利率','rate()','', 'Percent')+btn('提前还款试算','go(3)','','Calculator')+btn('提前还款','prepay()','blue'))+'<div class="muted">'+safe(l.bank)+'　·　'+types[l.type]+'　·　'+(l.link?'已计入固定开支':'未计入固定开支')+'</div>'+hero(['剩余本金（元）',money(l.p),'执行年利率 '+l.r.toFixed(2)+'%'],['预计剩余利息（元）',money(s.interest),'按现有计划'],['剩余期数',l.n+' 期','预计 '+s.end+' 结清'])+(l.change?'<div class="note">'+l.change.date+' 起执行 '+l.change.r+'%</div>':'')+'<div class="grid"><section>'+row('<h2>下期还款</h2>',x.date)+'<div class="num">'+money(x.a)+'</div>'+breakdown(x)+'<br>'+(due(l)?btn('核对还款','confirmPay()','blue','Check'):'<small>未到还款日</small>')+'</section><section>'+row('<h2>剩余本金走势</h2>','<small>预计</small>')+'<div class="chart">'+points.map(t=>'<div class="bar" style="height:'+t.p/l.p*100+'%"></div>').join('')+'</div>'+row('<small>'+l.date+'</small>','<small>'+s.end+'</small>')+'</section></div><section>'+row('<h2>还款计划</h2>',btn('查看全部 '+l.n+' 期','go(2)','link'))+'<br>'+rows(s.rows.slice(0,3))+'</section>'+earlyLog(l)}
+const safe=t=>t.replaceAll('&','&amp;').replaceAll('<','&lt;')
+const rows=list=>table('还款日 年利率 应还金额 本金 利息 期末本金',list.map(x=>[x.date,x.r.toFixed(2)+'%',money(x.a),money(x.q),money(x.i),money(x.p)]))
+function schedule(){let l=loans[idx],s=plan(l);document.getElementById('schedule').innerHTML=row('<span>'+types[l.type]+'　·　剩余 '+l.n+' 期　·　金额单位 元</span>','<div class="row">'+btn('上一年','offset-=12;schedule()')+btn('下一年','offset+=12;schedule()')+'</div>')+'<br>'+rows(s.rows.slice(offset,offset+12));let b=document.querySelectorAll('#schedule button');b[0].disabled=!offset;b[1].disabled=offset+12>=l.n}
+function closeBox(){clearTimeout(timer);popup.innerHTML=''}
+function other(){modal('原型范围','请从「贷款管理」或「全部资产」进入贷款页面。','知道了','closeBox()')}
+function modal(title,body,action,submit){popup.innerHTML='<div class="overlay"><form class="modal" onsubmit="event.preventDefault();'+submit+'">'+row('<h2>'+title+'</h2>',btn('','closeBox()','link','X'))+body+'<hr><div class="row" style="justify-content:flex-end">'+btn('取消','closeBox()')+'<button class="blue">'+action+'</button></div></form></div>'}
+const field=(label,id,val,type='text',extra='')=>'<label>'+label+'<input required id="'+id+'" type="'+type+'" value="'+val+'" '+(type==='number'?'min="0" step="0.01" ':'')+extra+'></label>'
+const pair=(a,b)=>'<div class="grid">'+a+b+'</div>'
+function addDrawer(title,body,action,submit){
+ popup.innerHTML='<div class="overlay"><form class="modal drawer loan-add" role="dialog" aria-modal="true" aria-labelledby="add-title" onsubmit="event.preventDefault();'+submit+'">'+
+ '<header>'+row('<h2 id="add-title">'+title+'</h2>','<button type="button" class="link" aria-label="关闭" onclick="closeBox()">'+icons.X+'</button>')+'</header>'+
+ '<div class="fields">'+body+'</div><footer>'+btn('取消','closeBox()')+'<button class="blue">'+action+'</button></footer></form></div>'
+}
+function edit(j=-1){editing=j;const present=j<0?addDrawer:modal;present(j<0?'添加贷款':'编辑贷款','<p class="muted">从当前剩余本金开始，无需补录往期还款。</p>'+pair(field('贷款名称','nm','公积金贷款'),field('贷款机构','bk','公积金中心'))+pair(field('剩余本金（元）','pr',300000,'number','min="0.01"'),field('执行年利率（%）','rt',2.6,'number','max="100"'))+'<div class="grid"><label>贷款类型<select id="kind">'+kinds.map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>还款方式<select id="ty">'+types.map(t=>'<option>'+t+'</option>').join('')+'</select></label></div>'+pair(field('剩余期数（月）','nn',180,'number','max="600"'),field('下次还款日','dt','2027-02-15','date'))+'<div class="note" id="preview"></div><label><input id="lk" type="checkbox" checked>计入固定开支</label>','保存贷款','saveNew()');nn.min=1;nn.step=1;pr.min=0.01;if(j>=0){let b=loans[j];nm.value=b.name;bk.value=b.bank;pr.value=b.p;rt.value=b.r;nn.value=b.n;dt.value=b.date;ty.selectedIndex=b.type;kind.selectedIndex=b.kind;lk.checked=b.link}document.querySelector('form').oninput=estimate;estimate()}
+function draft(){return {kind:kind.selectedIndex,p:+pr.value,r:+rt.value,n:+nn.value,type:ty.selectedIndex,date:dt.value,name:nm.value,bank:bk.value,link:lk.checked}}
+function estimate(){preview.innerHTML=document.querySelector('form').checkValidity()?row('预计下期应还','<h2>¥ '+money(plan(draft()).first.a)+'</h2>'):'请补全贷款信息'}
+function saveNew(){if(editing<0)loans.push(draft());else{
+ const l=loans[editing],d=draft()
+ if(l.date!==d.date)delete l.day
+ if(['p','n','type','r'].some(k=>d[k]!==l[k]))delete l.fixed
+ Object.assign(l,d)
+};filter=-1;go(1,editing<0?loans.length-1:editing)}
+loans[0].card=0
+const cards=[{name:'招商银行 · 0826',balance:300000},{name:'建设银行 · 1508',balance:85000}]
+function loanHistory(l){
+ return (l.log||[]).map(e=>'<div class="event">'+row('<b>'+e.title+'</b>','<small>'+e.date+'</small>')+'<div>'+e.info+'</div></div>').join('')
+}
+function earlyLog(l){
+ return (l.pending?'<div class="note">'+row('银行卡余额待核对',btn('去核对','checkCard(idx)','link'))+'</div>':'')+
+ (l.log?.length?'<section><h2>变动历史</h2>'+loanHistory(l)+'</section>':'')
+}
+function archive(){
+ return closed.length?'<section><h2>已结清</h2>'+closed.map((l,i)=>row('<b>'+safe(l.name)+'</b>','<div class="row"><small>'+l.log[0].date+' 结清'+(l.pending?' · 银行卡待核对':'')+'</small>'+btn('查看历史','archiveDetail('+i+')','link')+'</div>')).join('')+'</section>':''
+}
+function archiveDetail(i){
+ const l=closed[i]
+ addDrawer('结清详情','<h2 class="space">'+safe(l.name)+'</h2><small>'+safe(l.bank)+' · 已停止未来月供</small>'+loanHistory(l)+(l.pending?btn('核对银行卡','checkCard('+i+',true)'):'')+'<p class="muted">误结清可恢复至结清前的贷款计划。银行卡余额保持现值，请重新核对。</p>','纠正误结清','restoreLoan('+i+')')
+}
+function restoreLoan(i){
+ const l=closed[i]
+ modal('恢复贷款',row(safe(l.name),'<b>¥ '+money(l.prior.p)+'</b>')+'<p>恢复剩余 '+l.prior.n+' 期和原月供设置，保留结清与纠正历史。银行卡余额不回滚。</p>','确认恢复','undoClose('+i+')')
+}
+function undoClose(i){
+ const l=closed.splice(i,1)[0]
+ loans.push({...l.prior,pending:true,log:[{date:today,title:'纠正误结清',info:'已恢复本金 '+money(l.prior.p)+' 元'},...l.log]})
+ filter=-1;go(1,loans.length-1)
+}
+function cardOptions(){return cards.map((c,i)=>'<option value="'+i+'">'+c.name+'</option>').join('')}
+function checkCard(i,archived=false){
+ const l=(archived?closed:loans)[i]
+ modal('核对银行卡','<p>'+safe(l.name)+' · 请填写银行当前余额，不再扣减还款金额。</p><label>银行卡<select id="bankId">'+cardOptions()+'</select></label>'+field('当前余额（元）','bankNow','','number'),'保存余额','')
+ bankId.value=l.card??0
+ popup.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  l.card=+bankId.value;cards[l.card].balance=+bankNow.value;l.pending=false
+  go(view,idx)
+ }
+}
+function confirmPay(){repayment(false)}
+function prepay(){repayment(true)}
+function repayment(early){
+ const l=loans[idx],old=plan(l),x=old.first
+ const select=(label,id,options)=>'<label>'+label+'<select id="'+id+'">'+options+'</select></label>'
+ const modes=['减少月供',...(l.type!==2&&l.n>1?['缩短期限']:[]),'全部结清']
+ const intro='<div class="identity">'+row('<b>'+safe(l.name)+'</b>','<b>¥ '+money(l.p)+'</b>')+row('<small>'+safe(l.bank)+' · '+types[l.type]+'</small>','<small>还款前本金</small>')+'</div>'
+ const paymentFields=early?pair(select('提前还款方式','mode',modes.map(t=>'<option>'+t+'</option>').join('')),field('实际还款日','paid',today,'date','max="'+today+'"'))+
+ '<div class="grid split">'+field('提前还本（元）','cap','','number','placeholder="输入金额"')+field('利息（元）','interest',0,'number')+field('手续费（元）','fees',0,'number')+'</div>':
+ '<div class="note">'+row(x.date+' 应还','<b>¥ '+money(x.a)+'</b>')+breakdown(x)+'</div>'
+ addDrawer(early?'提前还款':'核对还款',intro+paymentFields+
+ '<h3>银行还款结果</h3>'+pair(field('剩余本金（元）','actual',early?'':x.p,'number'),field('剩余期数（月）','periods',early?l.n:l.n-1,'number'))+
+ pair(field('下次还款日','nextDate',early?l.date:dueDate(l,1),'date'),field('本次扣款合计（元）','debit',early?'':x.a,'number'))+
+ '<div id="previewPay"></div><h3>银行卡余额</h3>'+pair(select('还款账户','source',cardOptions()+'<option value="">稍后核对</option>'),field('扣款后余额（元）','balance','','number'))+
+ '<div id="hint"></div>','保存结果','')
+ const f=popup.querySelector('form'),ui=f.elements,submit=f.querySelector('footer .blue')
+ f.classList.add('repay')
+ const {mode,cap,fees,interest,paid,actual,periods,nextDate,debit,source,balance}=ui
+ actual.max=l.p;periods.step=1;periods.max=600
+ source.value=l.pending?'':l.card??''
+ if(early){cap.min=.01;cap.max=l.p}
+ let manual=false
+ function refresh(event){
+  const changed=event?.target
+  const full=early&&mode.value==='全部结清',shorten=early&&mode.value==='缩短期限'
+  if(early){
+   if(full)cap.value=l.p
+   else if(event&&changed===mode&&+cap.value===l.p)cap.value=''
+   cap.readOnly=full;actual.readOnly=full
+   if(event&&(changed===mode||changed===cap)){
+    actual.value=cap.value?round(l.p-Number(cap.value)):''
+    periods.value=full?0:shorten&&+cap.value>0&&+cap.value<l.p?plan(l,+cap.value,true).rows.length:l.n
+   }
+   if(event&&[cap,mode,fees,interest].includes(changed))debit.value=cap.value?round(Number(cap.value)+Number(interest.value)+Number(fees.value)):''
+   debit.readOnly=true
+  }
+  const end=actual.value!==''&&+actual.value===0
+  if(!early&&changed===actual)debit.value=end?round(l.p+x.i):x.a
+  if(end)periods.value=0
+  else if(+periods.value===0&&changed===actual)periods.value=early?l.n:Math.max(1,l.n-1)
+  periods.min=end?0:1;periods.readOnly=end;nextDate.disabled=end
+  if(early)nextDate.min=paid.value
+  if(changed===balance)manual=true
+  if(changed===source)manual=false
+  const card=source.value===''?null:cards[+source.value]
+  balance.disabled=!card
+  if(!manual)balance.value=card&&debit.value?round(card.balance-Number(debit.value)):''
+  hint.textContent=card?'账面余额 '+money(card.balance)+' 元。'+(l.pending?'请按银行最新余额填写。':'请按实际余额修正。'):'只更新贷款，保留银行卡待核对提醒。'
+  if(l.pending&&card&&!manual)balance.value=''
+  submit.disabled=true
+  submit.textContent=end?'核对结清':'保存结果'
+  const warn=t=>{previewPay.className='notice';previewPay.textContent=t}
+  if(early&&!cap.value)return warn('输入已偿还的本金，预填银行结果。')
+  if(early&&(!cap.checkValidity()||(!full&&(+cap.value===l.p||end))))return warn('请核对本金，已还清请选择全部结清。')
+  if(![actual,periods,nextDate,debit,...(early?[cap,fees,interest,paid]:[])].every(el=>el.checkValidity()))return warn('请核对银行结果、金额和期数。')
+  const next={...l,p:+actual.value,n:+periods.value,date:nextDate.value,day:l.day||+l.date.slice(-2)}
+  if(!end&&next.date!==(early?l.date:dueDate(l,1)))next.day=+next.date.slice(-2)
+  if(!end&&l.change&&next.date>=l.change.date){next.r=l.change.r;delete next.change}
+  if(early||next.p!==x.p||next.n!==l.n-1||next.r!==l.r)delete next.fixed
+  if(shorten&&next.n===plan(l,round(l.p-next.p),true).rows.length&&next.r===l.r){
+   if(l.type===0)next.fixed=x.a
+   if(l.type===1)next.fixed=x.q
+  }
+  const z=plan(next),diff=round(next.p-(early?l.p-Number(cap.value):x.p))
+  previewPay.className='note'
+  previewPay.innerHTML=(end?'已结清 · 停止未来月供':row('预计下期应还','<b>¥ '+money(z.first.a)+'</b>')+row('预计结清','<b>'+z.end+'</b>'))+
+   (diff?'<div class="notice">与预计本金相差 '+money(diff)+' 元，按填写的余额保存。</div>':'')
+  submit.disabled=!f.checkValidity()
+  return {next,end,card}
+ }
+ f.oninput=refresh
+ f.onsubmit=e=>{
+  e.preventDefault()
+  const data=refresh()
+  if(!data||submit.disabled)return
+  const {next,end,card}=data
+  const date=early?paid.value:x.date
+  const entry={date,title:end?'全部结清':early?'提前还款 · '+mode.value:'正常还款',info:'扣款 '+money(+debit.value)+' 元 · 剩余本金 '+money(next.p)+' 元'+(early?'<br>提前还本 '+money(+cap.value)+' 元 · 利息 '+money(+interest.value)+' 元 · 手续费 '+money(+fees.value)+' 元':'')+(card?'<br>'+card.name+' · 余额 '+money(+balance.value)+' 元':' · 银行卡待核对')}
+  next.log=[entry,...(l.log||[])];next.pending=!card
+  if(card)next.card=+source.value
+  const saved=+balance.value
+  function commit(){
+   if(loans[idx]!==l)return
+   if(card)card.balance=saved
+   if(end){closed.push({...next,prior:l});loans.splice(idx,1);filter=-1;go(0,0)}
+   else{loans[idx]=next;go(1)}
+  }
+  if(!end)return commit()
+  modal('确认贷款已结清','<p>'+safe(l.name)+' · '+safe(l.bank)+'</p>'+row('实际扣款','<h2>¥ '+money(+debit.value)+'</h2>')+'<p>'+date+' 结清，归档后停止未来月供。可在已结清列表纠正。</p>','确认结清','')
+  popup.querySelector('form').onsubmit=event=>{event.preventDefault();commit()}
+ }
+ refresh()
+}
+function base(){let l=loans[idx];return {...l,change:null,p:when?plan(l).rows[when-1].p:l.p,n:l.n-when,date:dueDate(l,when)}}
+function rate(){
+ const l=loans[idx]
+ modal('调整利率','<p class="muted">'+safe(l.name)+' · '+safe(l.bank)+' · '+types[l.type]+'</p>'+row('当前执行年利率','<h2>'+l.r.toFixed(2)+'%</h2>')+pair(field('新年利率（%）','rr',l.change?.r??2.85,'number','max="100"'),'<label>首个适用还款日<select id="effective">'+plan(l).rows.map(t=>'<option '+(l.change?.date===t.date?'selected':'')+'>'+t.date+'</option>').join('')+'</select></label>')+'<div class="note" id="impact"></div><p class="muted">按完整计息期估算，已核对本金不变。'+(l.link?'同步更新关联月供。':'')+'</p>','保存调整','applyRate()')
+ rr.oninput=effective.onchange=()=>{
+ const old=plan(l),z=plan({...l,change:{date:effective.value,r:+rr.value}}),k=effective.selectedIndex,d=round(old.interest-z.interest)
+ impact.innerHTML='<h3>调息影响</h3>'+row('适用首期应还','<b>'+money(old.rows[k].a)+' → '+money(z.rows[k].a)+'</b>')+row('剩余利息','<b>'+money(old.interest)+' → '+money(z.interest)+'</b>')+row(d<0?'预计多付利息':'预计节省利息','<h2 class="'+(d<0?'red':'green')+'">'+money(Math.abs(d))+' 元</h2>')
+ };rr.oninput()
+}
+function applyRate(){let l=loans[idx];if(effective.selectedIndex===0){l.r=+rr.value;delete l.fixed;delete l.change}else l.change={date:effective.value,r:+rr.value};go(1)}
+function choose(v){picked=picked.includes(v)?picked.filter(x=>x!==v):[...picked.slice(-1),v];calculate()}
+function addAmt(){
+ const v=round(+extra.value)
+ if(v<=0||v>base().p||!Number.isFinite(v)){alert('请输入不超过剩余本金的正数');return}
+ if(!amounts.includes(v)&&v<base().p)amounts.push(v)
+ if(!picked.includes(v))choose(v)
+}
+function calculate(){
+ const l=base(),s=plan(l),choices=[...new Set([...amounts.filter(a=>a<l.p),l.p])].sort((a,b)=>a-b)
+ const data=[{v:0,z:s,net:0},...choices.map(v=>{let z=plan(l,v,short);return {v,z,net:round(s.interest-z.interest-fee)}})]
+ picked=picked.filter(v=>data.some(t=>t.v===v))
+ const selected=data.filter(t=>picked.includes(t.v)),[a,b]=selected
+ const summary=b?row('<h3>多投入 '+money(b.v-a.v)+' 元</h3>','<b class="'+(b.net<a.net?'red':'green')+'">'+(b.net<a.net?'扣费后少省 ':'扣费后多省 ')+money(Math.abs(b.net-a.net))+' 元</b>')+row(a.z.first.a===b.z.first.a?'下期应还不变':'下期少还 '+money(a.z.first.a-b.z.first.a)+' 元','<span>'+(a.z.rows.length===b.z.rows.length?'结清日期不变':'提前 '+(a.z.rows.length-b.z.rows.length)+' 期结清')+'</span>'):'选择两行，对比投入金额、下期还款和节省的利息。'
+ calc.innerHTML='<div class="muted">'+safe(l.name)+'　·　剩余本金 '+money(l.p)+' 元　·　年利率 '+l.r.toFixed(2)+'%　·　剩余 '+l.n+' 期</div><section>'+row('<h2>试算条件</h2>','<small>按当前利率和完整月估算，每个方案单独收取一次手续费</small>')+'<div class="row" style="margin:13px 0">试算时点<select style="width:235px;margin:0" onchange="when=+this.value;calculate()">'+Array.from({length:Math.min(loans[idx].n,13)},(_,i)=>'<option value="'+i+'" '+(when===i?'selected':'')+'>'+(i?dueDate(loans[idx],i-1)+' 还款后':'当前余额 · 下期计息前')+'</option>').join('')+'</select>　手续费（元）<input style="width:125px;margin:0" type="number" min="0" value="'+fee+'" onchange="fee=Math.max(0,round(+this.value));calculate()"></div><div class="row">提前还款　'+choices.slice(0,-1).map(v=>'<div class="amount '+(picked.includes(v)?'chosen':'')+'">'+btn(v%10000===0?v/10000+' 万':money(v),'choose('+v+')')+'<button aria-label="删除 '+v+'" onclick="amounts=amounts.filter(a=>a!=='+v+');calculate()">×</button></div>').join('')+'<input id="extra" type="number" placeholder="自定义金额（元）" style="width:165px;margin:0">'+btn('添加','addAmt()','link','Plus')+'</div></section><div class="title">'+row('<h2>方案对比　<small>点选两行比较 · 单位 元</small></h2>','<div class="tabs">'+btn('减少月供','short=false;calculate()',short?'':'on')+(l.type===2?'':btn('缩短期限','short=true;calculate()',short?'on':''))+'</div>')+'</div><div class="compare">'+table('提前还款 下期应还 剩余期数 预计结清 剩余利息 节省利息 扣费后净省',data.map(({v,z,net})=>['<input type="checkbox" aria-label="比较 '+v+'" '+(picked.includes(v)?'checked':'')+'>'+(v===0?'维持现状':v===l.p?'全部结清':money(v)),money(z.first.a),z.rows.length,z.end,money(z.interest),v?money(s.interest-z.interest):'—',v?'<b class="'+(net<0?'red':'green')+'">'+money(net)+'</b>':'—']))+'<div class="note">'+summary+'</div></div><small>试算不会修改账本。实际还款安排以银行为准。</small>'
+ calc.querySelectorAll('tbody tr').forEach((tr,k)=>{let v=data[k].v;tr.classList.toggle('picked',picked.includes(v));tr.onclick=()=>choose(v)})
+}
+document.onkeydown=e=>{if(e.key==='Escape')closeBox()}
+go()
+</script></html>

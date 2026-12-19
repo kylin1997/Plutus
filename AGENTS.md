@@ -12,6 +12,8 @@
 
 ## 强制规则
 
+- 后续 macOS 发布仅面向 Apple Silicon（arm64 / aarch64-apple-darwin）。新发布的安装包、在线更新包和发布验收以该架构为目标，不再将 Intel 或通用二进制作为发布要求。已有版本和历史产物保持原状。更改发布脚本时，须同步核对已安装版本的在线更新兼容性。
+
 - `main` 是唯一默认主干和可发布基线。不得直接向 `main` commit 或 push；不得 force-push、删除或重写 `main`。
 - 每个独立工作项从其更新的最新 `main` 创建一条短期分支；一个 PR 只解决一组相关变更。不要新建长期 `develop`、`release/*` 或 `hotfix/*` 分支，发布冻结和 hotfix 仅按 [CONTRIBUTING.md](CONTRIBUTING.md#5-发版规范)临时创建。
 - 提交信息必须符合 Conventional Commits：`type(scope): description`。中文描述可用，但 `type`、可选 `scope`、冒号和空格结构必须保留。

@@ -6,7 +6,7 @@ Plutus 供一个人盘点家庭资产与负债。第一阶段支持建账、核�
 
 ## 在 Mac 上安装本机版
 
-需要 macOS 14 或更新版本。安装包同时包含 Apple 芯片和 Intel 版本。测试包使用临时签名，未经过 Apple 公证。
+需要 macOS 14 或更新版本。v0.4.0 及此前的通用安装包包含 Apple Silicon 和 Intel。后续发布仅面向 Apple Silicon。现有打包脚本仍生成通用包，须调整并验证后才能按新规发布。测试包使用临时签名，未经过 Apple 公证。
 
 1. 在 [Mac 构建记录](https://github.com/kylin1997/Plutus/actions/workflows/mac-package.yml)中打开成功的运行，下载并解压 `Plutus-Mac-universal`。
 2. 在解压目录运行 `shasum -a 256 -c Plutus-*-universal.dmg.sha256`。确认结果为 `OK`。
@@ -25,7 +25,7 @@ Plutus 供一个人盘点家庭资产与负债。第一阶段支持建账、核�
 
 正式安装包通过 GitHub Releases 提供更新。由仓库维护者保管 Tauri 更新签名私钥，使用 GitHub Actions 的 `plutus-release` 环境配置 `PLUTUS_UPDATER_PUBKEY` 变量、`TAURI_SIGNING_PRIVATE_KEY` 密钥和对应的密码密钥 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`。正式版和后续发布使用同一对密钥。私钥丢失后，已安装客户端无法验证用新密钥签名的更新。
 
-在版本标签上运行 **Plutus Mac release candidate**。候选包含双架构 DMG、校验和、应用更新归档、签名和 `latest.json`。确认产物后，在同一标签的 GitHub Release 中一起上传并发布。PR 的更新测试使用临时密钥和本机服务器，测试包只用于自动验收。
+在版本标签上运行 **Plutus Mac release candidate**。现有脚本生成双架构 DMG、校验和、应用更新归档、签名和 `latest.json`。后续发布须先将脚本调整为仅生成 Apple Silicon 包，并验证旧版本在线更新兼容性。确认产物后，在同一标签的 GitHub Release 中一起上传并发布。PR 的更新测试使用临时密钥和本机服务器，测试包只用于自动验收。
 
 ## 读取或备份账本
 

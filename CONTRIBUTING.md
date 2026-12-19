@@ -174,3 +174,7 @@ feat(cli)!: 变更余额查询输出结构
 - GitHub Docs — [About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)：Release 基于 Git tag，支持发布说明和产物。
 - GitHub Docs — [About protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)：PR 评审、状态检查、会话解决、线性历史等保护设置。
 - 本项目人工设置清单：[.github/BRANCH_PROTECTION.md](.github/BRANCH_PROTECTION.md)。
+
+### Mac 发布架构
+
+后续 macOS 发布仅支持 Apple Silicon（`aarch64-apple-darwin`）。发布前须检查安装包和更新包架构，并验证已安装版本的在线更新路径。现有通用包构建脚本尚待调整，历史版本不受影响。
